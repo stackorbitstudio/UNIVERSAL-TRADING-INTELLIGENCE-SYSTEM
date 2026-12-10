@@ -80,5 +80,5 @@ class MarketInstrument(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
-  )
-  
+    )
+    
