@@ -22,7 +22,11 @@ class SignalEvent(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "event_type IN ('ACTIVE', 'CLOSED', 'EXPIRED', 'INVALIDATED')",
+            "event_type IN ("
+            "'CREATED', 'ACTIVE', 'TARGET_HIT', "
+            "'STOP_LOSS_HIT', 'CLOSED', "
+            "'EXPIRED', 'INVALIDATED'"
+            ")",
             name="check_signal_event_type",
         ),
         Index(
@@ -44,7 +48,7 @@ class SignalEvent(Base):
     )
 
     event_type: Mapped[str] = mapped_column(
-        String(20),
+        String(30),
         nullable=False,
     )
 
@@ -62,5 +66,5 @@ class SignalEvent(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
-  )
-  
+    )
+    
