@@ -50,6 +50,19 @@ class TradingSignal(Base):
             "expires_at > created_at",
             name="check_signal_expiry",
         ),
+        CheckConstraint(
+            "direction NOT IN ('BUY', 'SELL') OR "
+            "(entry_price IS NOT NULL AND stop_loss IS NOT NULL)",
+            name="check_signal_required_risk_prices",
+        ),
+        CheckConstraint(
+            "direction <> 'BUY' OR stop_loss < entry_price",
+            name="check_buy_stop_loss_position",
+        ),
+        CheckConstraint(
+            "direction <> 'SELL' OR stop_loss > entry_price",
+            name="check_sell_stop_loss_position",
+        ),
         ForeignKeyConstraint(
             ["strategy_key", "strategy_version"],
             [
