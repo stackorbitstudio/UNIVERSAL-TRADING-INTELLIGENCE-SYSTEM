@@ -10,12 +10,11 @@ class Settings(BaseSettings):
     )
     api_prefix: str = "/api/v1"
 
-    # Ab koi default password nahi - .env se hi aayega, warna App start nahi hogi
+    # Koi default password nahi - .env se hi aayega
     database_url: str = Field(validation_alias="UTIS_DATABASE_URL")
     redis_url: str = "redis://localhost:6379/0"
     cors_origins: list[str] = ["http://localhost:3000"]
 
-    # docker-compose se string form me aaye to JSON samajh lega
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, v):
