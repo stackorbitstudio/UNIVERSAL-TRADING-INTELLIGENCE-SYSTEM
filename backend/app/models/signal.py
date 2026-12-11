@@ -46,6 +46,10 @@ class TradingSignal(Base):
             "stop_loss IS NULL OR stop_loss > 0",
             name="check_signal_stop_loss",
         ),
+        CheckConstraint(
+            "expires_at > created_at",
+            name="check_signal_expiry",
+        ),
         ForeignKeyConstraint(
             ["strategy_key", "strategy_version"],
             [
