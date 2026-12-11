@@ -4,6 +4,7 @@ from app.models.market import MarketInstrument
 from app.models.candle import MarketCandle
 from app.models.signal import TradingSignal
 from app.models.signal_event import SignalEvent
+from app.models.strategy import StrategyRegistry
 
 
 __all__ = [
@@ -12,4 +13,5 @@ __all__ = [
     "MarketCandle",
     "TradingSignal",
     "SignalEvent",
+    "StrategyRegistry",
 ]
