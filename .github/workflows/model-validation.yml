@@ -17,6 +17,25 @@ jobs:
   validate-models:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: utis_test_db
+          POSTGRES_USER: utis_user
+          POSTGRES_PASSWORD: utis_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U utis_user -d utis_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      UTIS_ENV: testing
+      UTIS_DATABASE_URL: postgresql://utis_user:utis_test_password@localhost:5432/utis_test_db
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,4 +51,8 @@ jobs:
       - name: Validate database models
         working-directory: backend
         run: python -m scripts.validate_models
+
+      - name: Test PostgreSQL integration
+        working-directory: backend
+        run: python -m scripts.test_database
         
