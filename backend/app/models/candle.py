@@ -76,6 +76,7 @@ class MarketCandle(Base):
         Integer,
         ForeignKey("market_instruments.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
 
     timeframe: Mapped[str] = mapped_column(
@@ -133,5 +134,5 @@ class MarketCandle(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
-)
+    )
     
