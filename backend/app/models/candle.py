@@ -41,8 +41,17 @@ class MarketCandle(Base):
             name="check_candle_low",
         ),
         CheckConstraint(
+            "open_price > 0 AND high_price > 0 "
+            "AND low_price > 0 AND close_price > 0",
+            name="check_candle_positive_prices",
+        ),
+        CheckConstraint(
             "volume >= 0",
             name="check_candle_volume",
+        ),
+        CheckConstraint(
+            "close_time > open_time",
+            name="check_candle_time_order",
         ),
         UniqueConstraint(
             "instrument_id",
@@ -124,6 +133,5 @@ class MarketCandle(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
-    )
-    
+)
     
