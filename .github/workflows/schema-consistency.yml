@@ -1,0 +1,58 @@
+
+name: UTIS Schema Consistency Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema-consistency:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: utis_schema_test
+          POSTGRES_USER: utis_user
+          POSTGRES_PASSWORD: utis_schema_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U utis_user -d utis_schema_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      UTIS_ENV: testing
+      UTIS_DATABASE_URL: postgresql://utis_user:utis_schema_password@localhost:5432/utis_schema_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Apply database migration
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Check model and database consistency
+        working-directory: backend
+        run: alembic check
+        
