@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     String,
     UniqueConstraint,
@@ -63,6 +64,7 @@ class MarketCandle(Base):
     )
 
     instrument_id: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("market_instruments.id", ondelete="CASCADE"),
         nullable=False,
     )
