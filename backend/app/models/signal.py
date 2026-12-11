@@ -8,6 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     JSON,
@@ -44,6 +45,14 @@ class TradingSignal(Base):
         CheckConstraint(
             "stop_loss IS NULL OR stop_loss > 0",
             name="check_signal_stop_loss",
+        ),
+        ForeignKeyConstraint(
+            ["strategy_key", "strategy_version"],
+            [
+                "strategy_registry.strategy_key",
+                "strategy_registry.version",
+            ],
+            name="fk_signal_registered_strategy",
         ),
         Index(
             "ix_signal_instrument_created",
