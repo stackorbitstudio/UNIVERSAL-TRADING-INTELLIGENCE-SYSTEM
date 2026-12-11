@@ -126,3 +126,4 @@ class MarketCandle(Base):
         nullable=False,
     )
     
+    
