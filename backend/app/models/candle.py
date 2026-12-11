@@ -28,8 +28,16 @@ class MarketCandle(Base):
             name="check_candle_timeframe",
         ),
         CheckConstraint(
-            "high >= low",
+            "high_price >= low_price",
             name="check_candle_high_low",
+        ),
+        CheckConstraint(
+            "high_price >= open_price AND high_price >= close_price",
+            name="check_candle_high",
+        ),
+        CheckConstraint(
+            "low_price <= open_price AND low_price <= close_price",
+            name="check_candle_low",
         ),
         CheckConstraint(
             "volume >= 0",
@@ -114,5 +122,5 @@ class MarketCandle(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
-  )
-  
+    )
+    
