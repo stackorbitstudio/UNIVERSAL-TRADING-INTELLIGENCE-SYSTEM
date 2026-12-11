@@ -1,0 +1,112 @@
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    JSON,
+    Numeric,
+    String,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base
+
+
+class TradingSignal(Base):
+    __tablename__ = "trading_signals"
+
+    __table_args__ = (
+        CheckConstraint(
+            "direction IN ('BUY', 'SELL', 'WAIT', 'NO_TRADE')",
+            name="check_signal_direction",
+        ),
+        CheckConstraint(
+            "timeframe IN ('1m', '5m', '15m', '30m', "
+            "'1h', '4h', '1d', '1w')",
+            name="check_signal_timeframe",
+        ),
+        CheckConstraint(
+            "signal_score >= 0 AND signal_score <= 100",
+            name="check_signal_score",
+        ),
+        Index(
+            "ix_signal_instrument_created",
+            "instrument_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger,
+        primary_key=True,
+    )
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("market_instruments.id"),
+        nullable=False,
+        index=True,
+    )
+
+    timeframe: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+    )
+
+    direction: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+
+    entry_price: Mapped[Decimal | None] = mapped_column(
+        Numeric(30, 12),
+        nullable=True,
+    )
+
+    stop_loss: Mapped[Decimal | None] = mapped_column(
+        Numeric(30, 12),
+        nullable=True,
+    )
+
+    take_profit_targets: Mapped[list[Any] | None] = mapped_column(
+        JSON,
+        nullable=True,
+    )
+
+    signal_score: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2),
+        nullable=False,
+    )
+
+    strategy_key: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    strategy_version: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+    )
+
+    reasoning: Mapped[dict[str, Any]] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+  )
+  
