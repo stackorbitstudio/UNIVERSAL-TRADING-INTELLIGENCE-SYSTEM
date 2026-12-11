@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     JSON,
     Numeric,
     String,
@@ -49,6 +50,7 @@ class TradingSignal(Base):
     )
 
     instrument_id: Mapped[int] = mapped_column(
+        Integer,
         ForeignKey("market_instruments.id"),
         nullable=False,
         index=True,
@@ -108,5 +110,5 @@ class TradingSignal(Base):
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-  )
-  
+    )
+    
