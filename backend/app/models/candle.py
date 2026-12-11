@@ -135,4 +135,4 @@ class MarketCandle(Base):
         server_default=func.now(),
         nullable=False,
     )
-    
+
