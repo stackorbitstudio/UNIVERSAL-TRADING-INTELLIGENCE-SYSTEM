@@ -35,6 +35,18 @@ class StrategyRegistry(Base):
             ")",
             name="check_strategy_family",
         ),
+        CheckConstraint(
+            "length(trim(strategy_key)) > 0",
+            name="check_strategy_key",
+        ),
+        CheckConstraint(
+            "length(trim(version)) > 0",
+            name="check_strategy_version",
+        ),
+        CheckConstraint(
+            "length(trim(name)) > 0",
+            name="check_strategy_name",
+        ),
         Index(
             "ix_strategy_enabled_family",
             "is_enabled",
@@ -102,5 +114,5 @@ class StrategyRegistry(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
-  )
-  
+    )
+    
