@@ -1,77 +1,12 @@
-
-services:
-
-  backend:
-    build:
-      context: ./backend
-    container_name: utis-backend
-    ports:
-      - "8000:8000"
-    environment:
-      UTIS_APP_NAME: "Universal Trading Intelligence System"
-      UTIS_ENV: development
-      UTIS_API_PREFIX: /api/v1
-      UTIS_DATABASE_URL: postgresql://utis_user:utis_dev_password@database:5432/utis_db
-      UTIS_REDIS_URL: redis://redis:6379/0
-      UTIS_CORS_ORIGINS: '["http://localhost:3000"]'
-    depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=5)"
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    restart: unless-stopped
-
   frontend:
     build:
       context: ./frontend
     container_name: utis-frontend
     ports:
       - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
     depends_on:
       backend:
         condition: service_healthy
     restart: unless-stopped
-
-  database:
-    image: postgres:16-alpine
-    container_name: utis-database
-    environment:
-      POSTGRES_DB: utis_db
-      POSTGRES_USER: utis_user
-      POSTGRES_PASSWORD: utis_dev_password
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U utis_user -d utis_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    container_name: utis-redis
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-volumes:
-  postgres_data:
-  redis_data:
-  
