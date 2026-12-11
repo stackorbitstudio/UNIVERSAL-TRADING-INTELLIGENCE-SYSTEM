@@ -37,6 +37,14 @@ class TradingSignal(Base):
             "signal_score >= 0 AND signal_score <= 100",
             name="check_signal_score",
         ),
+        CheckConstraint(
+            "entry_price IS NULL OR entry_price > 0",
+            name="check_signal_entry_price",
+        ),
+        CheckConstraint(
+            "stop_loss IS NULL OR stop_loss > 0",
+            name="check_signal_stop_loss",
+        ),
         Index(
             "ix_signal_instrument_created",
             "instrument_id",
