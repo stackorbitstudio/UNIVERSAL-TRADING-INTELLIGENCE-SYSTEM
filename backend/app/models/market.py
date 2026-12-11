@@ -23,6 +23,23 @@ class MarketInstrument(Base):
             "market_type IN ('crypto', 'forex')",
             name="check_market_instrument_type",
         ),
+        CheckConstraint(
+            "length(trim(symbol)) > 0",
+            name="check_market_symbol",
+        ),
+        CheckConstraint(
+            "length(trim(base_asset)) > 0 "
+            "AND length(trim(quote_asset)) > 0",
+            name="check_market_assets",
+        ),
+        CheckConstraint(
+            "base_asset <> quote_asset",
+            name="check_market_distinct_assets",
+        ),
+        CheckConstraint(
+            "length(trim(provider)) > 0",
+            name="check_market_provider",
+        ),
         UniqueConstraint(
             "provider",
             "symbol",
