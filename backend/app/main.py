@@ -9,7 +9,6 @@ from app.core.redis import redis_client, close_redis_connection
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup - Agar DB / Redis down hai to yahin pata chal jayega
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
     await redis_client.ping()
@@ -39,4 +38,4 @@ async def root():
         "status": "online",
         "service": "Universal Trading Intelligence System",
         "version": "0.1.0",
-}
+    }
