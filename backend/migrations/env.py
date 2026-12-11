@@ -1,4 +1,6 @@
 
+from logging.config import fileConfig
+
 from alembic import context
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
@@ -8,6 +10,10 @@ from app.models import Base
 
 
 config = context.config
+
+# Configure Alembic logging
+if config.config_file_name is not None:
+    fileConfig(config.config_file_name)
 
 # Load database URL from environment settings
 database_url = settings.database_url
@@ -20,17 +26,18 @@ if database_url.startswith("postgresql://"):
         1,
     )
 
+# Configure the database connection URL
 config.set_main_option(
     "sqlalchemy.url",
     database_url.replace("%", "%%"),
 )
 
-# Make all registered models available to Alembic
+# Register all database models
 target_metadata = Base.metadata
 
 
 def run_migrations_offline():
-    """Run migrations without creating a database connection."""
+    """Run migrations without a live database connection."""
 
     context.configure(
         url=database_url,
@@ -38,6 +45,7 @@ def run_migrations_offline():
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        compare_server_default=True,
     )
 
     with context.begin_transaction():
@@ -58,6 +66,7 @@ def run_migrations_online():
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,
+            compare_server_default=True,
         )
 
         with context.begin_transaction():
@@ -70,4 +79,4 @@ if context.is_offline_mode():
     run_migrations_offline()
 else:
     run_migrations_online()
-  
+    
