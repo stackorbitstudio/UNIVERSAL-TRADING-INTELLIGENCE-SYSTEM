@@ -1,10 +1,16 @@
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     app_name: str = "Universal Trading Intelligence System"
-    environment: str = "development"
+
+    environment: str = Field(
+        default="development",
+        validation_alias="UTIS_ENV",
+    )
+
     api_prefix: str = "/api/v1"
 
     database_url: str = (
@@ -25,4 +31,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-               
