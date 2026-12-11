@@ -1,3 +1,4 @@
+import LiveMarket from "./components/LiveMarket";
 
 const marketCategories = [
   {
@@ -31,10 +32,8 @@ export default function Home() {
           <span className="brand-icon">U</span>
           <span>UTIS</span>
         </div>
-
         <span className="status">
-          <span className="status-dot" />
-          Development Mode
+          <span className="status-dot" /> Development Mode
         </span>
       </header>
 
@@ -42,23 +41,19 @@ export default function Home() {
         <p className="eyebrow">
           UNIVERSAL TRADING INTELLIGENCE SYSTEM
         </p>
-
         <h1>
-          Understand Markets.
-          <br />
+          Understand Markets. <br />
           <span>Analyze Smarter.</span>
         </h1>
-
         <p className="hero-description">
-          An intelligent research platform for
-          cryptocurrency and forex markets.
+          An intelligent research platform for cryptocurrency and forex markets.
         </p>
-
         <div className="hero-label">
-          <span className="status-dot" />
-          Phase 1 — Foundation
+          <span className="status-dot" /> Phase 1 — Foundation
         </div>
       </section>
+
+      <LiveMarket />
 
       <section className="section">
         <div className="section-heading">
@@ -67,7 +62,6 @@ export default function Home() {
             <h2>Supported Markets</h2>
           </div>
         </div>
-
         <div className="market-grid">
           {marketCategories.map((market) => (
             <article className="panel" key={market.name}>
@@ -84,7 +78,6 @@ export default function Home() {
       <section className="section">
         <p className="eyebrow">SYSTEM DEVELOPMENT</p>
         <h2>Intelligence Modules</h2>
-
         <div className="module-grid">
           {systemModules.map((module) => (
             <div className="module-card" key={module}>
@@ -98,19 +91,13 @@ export default function Home() {
       <section className="panel notice">
         <h3>Research First. Risk Always.</h3>
         <p>
-          UTIS is currently under development.
-          Trading signals will be published only
-          after market data validation and risk checks.
-          No real-money trade execution is enabled.
+          UTIS is currently under development. Trading signals will be published only after market data validation and risk checks. No real-money trade execution is enabled.
         </p>
       </section>
 
       <footer>
-        <p>
-          © {new Date().getFullYear()} UTIS.
-          Trading research and educational platform.
-        </p>
+        <p> © {new Date().getFullYear()} UTIS. Trading research and educational platform. </p>
       </footer>
     </main>
   );
-          }
+                                }
