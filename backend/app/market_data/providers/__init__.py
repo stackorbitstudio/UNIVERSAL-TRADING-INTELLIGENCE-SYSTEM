@@ -21,6 +21,7 @@ from app.market_data.providers.registry import (
     provider_registry,
 )
 from app.market_data.providers.retry import retry_provider_request
+from app.market_data.providers.settings import MarketDataSettings
 
 __all__ = [
     "MarketDataProvider",
@@ -36,6 +37,7 @@ __all__ = [
     "ProviderRegistry",
     "provider_registry",
     "register_default_providers",
+    "MarketDataSettings",
     "create_http_client",
     "raise_for_provider_response",
     "get_json",
