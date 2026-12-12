@@ -16,6 +16,7 @@ from app.market_data.providers.factory import register_default_providers
 from app.market_data.providers.http_client import create_http_client
 from app.market_data.providers.http_errors import raise_for_provider_response
 from app.market_data.providers.http_request import get_json
+from app.market_data.providers.manager import MarketDataProviderManager
 from app.market_data.providers.registry import (
     ProviderRegistry,
     provider_registry,
@@ -38,6 +39,7 @@ __all__ = [
     "provider_registry",
     "register_default_providers",
     "MarketDataSettings",
+    "MarketDataProviderManager",
     "create_http_client",
     "raise_for_provider_response",
     "get_json",
