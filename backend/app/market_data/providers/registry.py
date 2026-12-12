@@ -56,10 +56,10 @@ class ProviderRegistry:
 
         return provider
 
-    def list_providers(self) -> list[str]:
-        """Return the names of all registered providers."""
+    def list_providers(self) -> dict[str, MarketDataProvider]:
+        """Return a copy of all registered providers."""
         with self._lock:
-            return sorted(self._providers.keys())
+            return dict(self._providers)
 
     def has_provider(self, provider_name: str) -> bool:
         """Check whether a provider is registered."""
@@ -78,4 +78,4 @@ class ProviderRegistry:
 
 
 provider_registry = ProviderRegistry()
-          
+                
