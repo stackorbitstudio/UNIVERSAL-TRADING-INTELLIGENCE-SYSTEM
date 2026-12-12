@@ -1,4 +1,3 @@
-
 """Abstract interface for all UTIS market-data providers."""
 
 from abc import ABC, abstractmethod
@@ -12,7 +11,7 @@ from app.market_data.schemas import (
 
 
 class MarketDataProvider(ABC):
-    """Common contract that every market-data provider must implement."""
+    """Common contract for all market-data providers."""
 
     @property
     @abstractmethod
@@ -26,7 +25,7 @@ class MarketDataProvider(ABC):
         instrument_id: int,
         symbol: str,
     ) -> MarketTickerData:
-        """Fetch the latest available market quote."""
+        """Fetch the latest market quote."""
         raise NotImplementedError
 
     @abstractmethod
@@ -39,11 +38,10 @@ class MarketDataProvider(ABC):
         end_time: datetime,
         limit: int = 500,
     ) -> list[MarketCandleCreate]:
-        """Fetch historical or recent OHLCV candles."""
+        """Fetch historical OHLCV candles."""
         raise NotImplementedError
 
     @abstractmethod
     async def close(self) -> None:
-        """Release provider resources and network connections."""
+        """Release provider resources."""
         raise NotImplementedError
-  
