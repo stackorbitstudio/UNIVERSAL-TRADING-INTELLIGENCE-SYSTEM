@@ -2,63 +2,52 @@
 import httpx
 
 from app.market_data.providers.errors import (
-    MarketDataProviderError,
-    ProviderAuthenticationError,
-    ProviderErrorCode,
-    ProviderRateLimitError,
-    ProviderServiceUnavailableError,
+    ProviderConnectionError,
+    ProviderInvalidResponseError,
+)
+from app.market_data.providers.http_errors import (
+    raise_for_provider_response,
 )
 
 
-def raise_for_provider_response(
-    response: httpx.Response,
+async def get_json(
+    client: httpx.AsyncClient,
+    url: str,
     provider_name: str,
-) -> None:
-    """
-    Convert HTTP error responses into standardized provider errors.
-    """
+    params: dict | None = None,
+) -> dict | list:
+    """Send a GET request and safely return JSON data."""
 
     try:
-        response.raise_for_status()
-    except httpx.HTTPStatusError:
-        status = response.status_code
+        response = await client.get(url, params=params)
 
-        if status == 401 or status == 403:
-            raise ProviderAuthenticationError(provider_name)
+    except httpx.TimeoutException as error:
+        raise ProviderConnectionError(
+            provider_name,
+            "Provider request timed out.",
+        ) from error
 
-        if status == 429:
-            retry_after = response.headers.get("Retry-After")
-            retry_seconds = None
+    except httpx.RequestError as error:
+        raise ProviderConnectionError(
+            provider_name,
+            "Unable to connect to market-data provider.",
+        ) from error
 
-            if retry_after:
-                try:
-                    retry_seconds = max(0.0, float(retry_after))
-                except ValueError:
-                    retry_seconds = None
+    raise_for_provider_response(response, provider_name)
 
-            raise ProviderRateLimitError(
-                provider_name=provider_name,
-                retry_after_seconds=retry_seconds,
-            )
+    try:
+        data = response.json()
+    except ValueError as error:
+        raise ProviderInvalidResponseError(
+            provider_name,
+            "Provider returned invalid JSON.",
+        ) from error
 
-        if status >= 500:
-            raise ProviderServiceUnavailableError(
-                provider_name,
-                f"Provider returned HTTP {status}.",
-            )
+    if not isinstance(data, (dict, list)):
+        raise ProviderInvalidResponseError(
+            provider_name,
+            "Provider JSON response must be an object or array.",
+        )
 
-        if status == 404:
-            raise MarketDataProviderError(
-                provider_name=provider_name,
-                message="Requested market resource was not found.",
-                code=ProviderErrorCode.SYMBOL_NOT_FOUND,
-                retryable=False,
-            )
-
-        raise MarketDataProviderError(
-            provider_name=provider_name,
-            message=f"Provider returned HTTP {status}.",
-            code=ProviderErrorCode.REQUEST_ERROR,
-            retryable=False,
-          )
-                  
+    return data
+    
