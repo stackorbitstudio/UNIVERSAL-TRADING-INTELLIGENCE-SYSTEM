@@ -1,6 +1,9 @@
+
 """Market-data provider infrastructure."""
 
 from app.market_data.providers.base import MarketDataProvider
+from app.market_data.providers.binance import BinanceProvider
+from app.market_data.providers.binance_config import BinanceConfig
 from app.market_data.providers.errors import (
     MarketDataProviderError,
     ProviderAuthenticationError,
@@ -21,6 +24,8 @@ from app.market_data.providers.retry import retry_provider_request
 
 __all__ = [
     "MarketDataProvider",
+    "BinanceProvider",
+    "BinanceConfig",
     "MarketDataProviderError",
     "ProviderAuthenticationError",
     "ProviderConnectionError",
