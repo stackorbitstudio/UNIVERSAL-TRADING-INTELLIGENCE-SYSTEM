@@ -1,7 +1,11 @@
+
 """Binance public market-data provider."""
 
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Any
+
+from pydantic import ValidationError
 
 from app.market_data.providers.base import MarketDataProvider
 from app.market_data.providers.binance_config import BinanceConfig
@@ -19,8 +23,6 @@ from app.market_data.schemas import (
 class BinanceProvider(MarketDataProvider):
     """Read-only market-data integration with Binance."""
 
-    provider_name = "binance"
-
     def __init__(
         self,
         config: BinanceConfig | None = None,
@@ -33,7 +35,16 @@ class BinanceProvider(MarketDataProvider):
             user_agent=self.config.user_agent,
         )
 
-    async def fetch_ticker(self, symbol: str) -> MarketTickerData:
+    @property
+    def provider_name(self) -> str:
+        """Return the provider identifier."""
+        return "binance"
+
+    async def fetch_ticker(
+        self,
+        instrument_id: int,
+        symbol: str,
+    ) -> MarketTickerData:
         """Fetch the latest 24-hour ticker statistics."""
 
         data = await get_json(
@@ -51,15 +62,16 @@ class BinanceProvider(MarketDataProvider):
 
         try:
             return MarketTickerData(
-                symbol=data["symbol"],
-                price=float(data["lastPrice"]),
-                bid=float(data["bidPrice"]),
-                ask=float(data["askPrice"]),
-                volume=float(data["volume"]),
+                instrument_id=instrument_id,
                 provider=self.provider_name,
                 observed_at=datetime.now(timezone.utc),
+                last_price=Decimal(str(data["lastPrice"])),
+                bid_price=Decimal(str(data["bidPrice"])),
+                ask_price=Decimal(str(data["askPrice"])),
+                volume=Decimal(str(data["volume"])),
+                volume_type=VolumeType.BASE_VOLUME,
             )
-        except (KeyError, TypeError, ValueError) as exc:
+        except (KeyError, TypeError, ValueError, ValidationError) as exc:
             raise ProviderInvalidResponseError(
                 self.provider_name,
                 "Ticker response contains invalid fields.",
@@ -67,6 +79,7 @@ class BinanceProvider(MarketDataProvider):
 
     async def fetch_candles(
         self,
+        instrument_id: int,
         symbol: str,
         timeframe: Timeframe,
         start_time: datetime,
@@ -84,15 +97,13 @@ class BinanceProvider(MarketDataProvider):
         if not 1 <= limit <= self.config.max_candles_per_request:
             raise ValueError("Invalid candle request limit.")
 
-        interval = timeframe.value
-
         data = await get_json(
             client=self.client,
             url=f"{self.config.base_url}/api/v3/klines",
             provider_name=self.provider_name,
             params={
                 "symbol": symbol.upper(),
-                "interval": interval,
+                "interval": timeframe.value,
                 "startTime": int(start_time.timestamp() * 1000),
                 "endTime": int(end_time.timestamp() * 1000),
                 "limit": limit,
@@ -117,22 +128,26 @@ class BinanceProvider(MarketDataProvider):
             try:
                 candles.append(
                     MarketCandleCreate(
-                        symbol=symbol.upper(),
+                        instrument_id=instrument_id,
                         timeframe=timeframe,
                         open_time=datetime.fromtimestamp(
-                            item[0] / 1000,
+                            int(item[0]) / 1000,
                             tz=timezone.utc,
                         ),
-                        open=float(item[1]),
-                        high=float(item[2]),
-                        low=float(item[3]),
-                        close=float(item[4]),
-                        volume=float(item[5]),
+                        close_time=datetime.fromtimestamp(
+                            int(item[6]) / 1000,
+                            tz=timezone.utc,
+                        ),
+                        open_price=Decimal(str(item[1])),
+                        high_price=Decimal(str(item[2])),
+                        low_price=Decimal(str(item[3])),
+                        close_price=Decimal(str(item[4])),
+                        volume=Decimal(str(item[5])),
                         volume_type=VolumeType.BASE_VOLUME,
                         provider=self.provider_name,
                     )
                 )
-            except (TypeError, ValueError, IndexError) as exc:
+            except (TypeError, ValueError, IndexError, ValidationError) as exc:
                 raise ProviderInvalidResponseError(
                     self.provider_name,
                     "Candle row contains invalid values.",
@@ -145,3 +160,4 @@ class BinanceProvider(MarketDataProvider):
 
         if self._owns_client:
             await self.client.aclose()
+        
