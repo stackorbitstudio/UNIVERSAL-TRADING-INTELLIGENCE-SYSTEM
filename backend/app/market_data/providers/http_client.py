@@ -1,18 +1,19 @@
+"""Shared asynchronous HTTP client factory."""
 
 import httpx
 
 
-def create_http_client() -> httpx.AsyncClient:
-    """
-    Create a shared async HTTP client for market-data providers.
-    """
+def create_http_client(
+    timeout: float = 20.0,
+    user_agent: str = "UTIS-MarketData/1.0",
+) -> httpx.AsyncClient:
+    """Create a configured asynchronous HTTP client."""
 
-    timeout = httpx.Timeout(
-        connect=10.0,
-        read=20.0,
-        write=10.0,
-        pool=10.0,
-    )
+    if timeout <= 0:
+        raise ValueError("HTTP timeout must be positive.")
+
+    if not user_agent.strip():
+        raise ValueError("User-Agent cannot be empty.")
 
     limits = httpx.Limits(
         max_connections=100,
@@ -21,12 +22,11 @@ def create_http_client() -> httpx.AsyncClient:
     )
 
     return httpx.AsyncClient(
-        timeout=timeout,
+        timeout=httpx.Timeout(timeout),
         limits=limits,
         follow_redirects=True,
         headers={
             "Accept": "application/json",
-            "User-Agent": "UTIS-MarketData/1.0",
+            "User-Agent": user_agent,
         },
-  )
-  
+    )
