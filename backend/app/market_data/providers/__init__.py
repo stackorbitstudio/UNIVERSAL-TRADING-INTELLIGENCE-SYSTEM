@@ -1,4 +1,3 @@
-
 """Market-data provider infrastructure."""
 
 from app.market_data.providers.base import MarketDataProvider
@@ -13,6 +12,7 @@ from app.market_data.providers.errors import (
     ProviderRateLimitError,
     ProviderServiceUnavailableError,
 )
+from app.market_data.providers.factory import register_default_providers
 from app.market_data.providers.http_client import create_http_client
 from app.market_data.providers.http_errors import raise_for_provider_response
 from app.market_data.providers.http_request import get_json
@@ -35,6 +35,7 @@ __all__ = [
     "ProviderServiceUnavailableError",
     "ProviderRegistry",
     "provider_registry",
+    "register_default_providers",
     "create_http_client",
     "raise_for_provider_response",
     "get_json",
