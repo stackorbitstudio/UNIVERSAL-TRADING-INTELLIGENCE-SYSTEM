@@ -1,4 +1,6 @@
 
+"""Shared HTTP request helpers for market-data providers."""
+
 import httpx
 
 from app.market_data.providers.errors import (
@@ -8,15 +10,16 @@ from app.market_data.providers.errors import (
 from app.market_data.providers.http_errors import (
     raise_for_provider_response,
 )
+from app.market_data.providers.retry import retry_provider_request
 
 
-async def get_json(
+async def _get_json_once(
     client: httpx.AsyncClient,
     url: str,
     provider_name: str,
     params: dict | None = None,
 ) -> dict | list:
-    """Send a GET request and safely return JSON data."""
+    """Perform one GET request and validate its JSON response."""
 
     try:
         response = await client.get(url, params=params)
@@ -50,4 +53,25 @@ async def get_json(
         )
 
     return data
+
+
+async def get_json(
+    client: httpx.AsyncClient,
+    url: str,
+    provider_name: str,
+    params: dict | None = None,
+) -> dict | list:
+    """Send a GET request with controlled retries."""
+
+    return await retry_provider_request(
+        lambda: _get_json_once(
+            client=client,
+            url=url,
+            provider_name=provider_name,
+            params=params,
+        ),
+        max_attempts=3,
+        base_delay_seconds=1.0,
+        max_delay_seconds=10.0,
+    )
     
