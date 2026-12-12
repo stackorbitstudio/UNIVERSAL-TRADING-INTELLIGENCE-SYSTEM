@@ -13,6 +13,7 @@ from app.market_data.providers.errors import (
     ProviderServiceUnavailableError,
 )
 from app.market_data.providers.factory import register_default_providers
+from app.market_data.providers.health import get_provider_health
 from app.market_data.providers.http_client import create_http_client
 from app.market_data.providers.http_errors import raise_for_provider_response
 from app.market_data.providers.http_request import get_json
@@ -40,6 +41,7 @@ __all__ = [
     "register_default_providers",
     "MarketDataSettings",
     "MarketDataProviderManager",
+    "get_provider_health",
     "create_http_client",
     "raise_for_provider_response",
     "get_json",
