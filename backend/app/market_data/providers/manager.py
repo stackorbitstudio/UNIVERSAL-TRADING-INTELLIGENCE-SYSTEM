@@ -1,4 +1,7 @@
+
 """Lifecycle manager for market-data providers."""
+
+import asyncio
 
 from app.market_data.providers.base import MarketDataProvider
 from app.market_data.providers.factory import register_default_providers
@@ -10,7 +13,7 @@ from app.market_data.providers.settings import MarketDataSettings
 
 
 class MarketDataProviderManager:
-    """Manage provider registration, access, and shutdown."""
+    """Manage provider registration and resource lifecycle."""
 
     def __init__(
         self,
@@ -22,7 +25,7 @@ class MarketDataProviderManager:
         self._started = False
 
     def start(self) -> None:
-        """Register configured providers."""
+        """Register enabled providers once."""
         if self._started:
             return
 
@@ -33,17 +36,26 @@ class MarketDataProviderManager:
         self._started = True
 
     def get_provider(self, name: str) -> MarketDataProvider:
-        """Return a registered provider."""
+        """Get a registered provider, starting the manager if needed."""
         if not self._started:
             self.start()
 
         return self.registry.get(name)
 
     async def close(self) -> None:
-        """Close all registered providers."""
-        providers = self.registry.list_providers()
+        """Close and remove all registered providers."""
+        providers = list(self.registry.list_providers().values())
 
-        for provider in providers.values():
-            await provider.close()
+        try:
+            results = await asyncio.gather(
+                *(provider.close() for provider in providers),
+                return_exceptions=True,
+            )
 
-        self._started = False
+            for result in results:
+                if isinstance(result, BaseException):
+                    raise result
+        finally:
+            self.registry.clear()
+            self._started = False
+        
