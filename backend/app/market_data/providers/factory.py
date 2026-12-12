@@ -1,3 +1,4 @@
+
 """Default market-data provider setup."""
 
 from app.market_data.providers.binance import BinanceProvider
@@ -19,9 +20,10 @@ def register_default_providers(
 
     if active_settings.enable_binance:
         if not registry.has_provider("binance"):
-            registry.register(
-                "binance",
-                BinanceProvider(config=BinanceConfig()),
+            provider = BinanceProvider(
+                config=BinanceConfig()
             )
+            registry.register(provider)
 
     return registry
+            
