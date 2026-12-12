@@ -162,5 +162,5 @@ class MarketTickerData(BaseModel):
         if self.bid_price is not None and self.ask_price is not None:
             if self.bid_price > self.ask_price:
                 raise ValueError("bid_price cannot exceed ask_price.")
-        return self
+        return self 
   
