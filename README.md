@@ -1,117 +1,212 @@
+Universal Trading Intelligence System (UTIS)
 
-# Universal Trading Intelligence System (UTIS)
+A cloud-based, multi-market trading intelligence platform for Cryptocurrency and Forex. UTIS is designed to collect market data, analyze market conditions, evaluate independent trading strategies, manage risk, and generate structured trading signals.
 
-A multi-market trading research, analysis and signal
-intelligence platform for Cryptocurrency and Forex.
+Project Vision
 
-## Project Vision
+The goal of UTIS is to build a professional trading intelligence system capable of:
 
-UTIS collects historical and live market data,
-evaluates multiple independent trading strategies,
-calculates risk, generates analytical signals,
-and records their performance.
+- Collecting historical and live market data.
+- Analyzing market trends, momentum, volatility, volume, and price action.
+- Evaluating multiple independent trading strategies.
+- Combining analytical results into structured decisions.
+- Applying risk management before publishing signals.
+- Tracking signal performance and historical results.
+- Providing a public market analysis dashboard.
 
-## Supported Markets
+Supported Markets
 
 - Cryptocurrency
 - Forex
 
-## Core Capabilities
+Signal Directions
 
-- Historical market data collection
-- Live market data processing
-- Technical analysis
-- Fundamental analysis
-- Multi-strategy decision engine
-- Risk management
-- Automated signal generation
-- Historical backtesting
-- Signal performance monitoring
-- Public market analysis dashboard
+- BUY
+- SELL
+- WAIT
+- NO_TRADE
 
-## Technology Stack
+Signals are analytical outputs. They are not guaranteed trading results.
 
-### Frontend
+Core System Modules
+
+1. Market Data Infrastructure
+
+- Exchange and market data providers.
+- Live ticker collection.
+- Historical candle collection.
+- Data normalization.
+- Data validation and quality checks.
+- Provider health monitoring.
+- Rate limiting.
+- Caching.
+- Historical backfilling.
+- Missing candle detection and repair.
+- Dataset preparation and chronological splitting.
+
+2. Analysis Infrastructure
+
+- OHLCV data conversion and validation.
+- Technical indicator calculation engine.
+- Trend indicators.
+- Momentum indicators.
+- Volume indicators.
+- Volatility indicators.
+- Market structure analysis.
+- Support and resistance analysis.
+- Fibonacci analysis.
+- Liquidity sweep detection.
+- Fair Value Gap detection.
+- Order block detection.
+- Candle and price movement analysis.
+- Statistical return analysis.
+- Drawdown and performance measurements.
+- Volatility shock and cluster analysis.
+
+3. Strategy Library
+
+Planned independent strategy families:
+
+- Trend Following
+- Momentum Trading
+- Price Action
+- Mean Reversion
+- Market Structure
+- Liquidity Analysis
+- Volume Analysis
+- Advanced Quantitative Strategies
+
+4. Intelligence and Risk Engine
+
+- Multi-strategy evaluation.
+- Signal scoring.
+- Decision validation.
+- Entry and exit analysis.
+- Stop-loss and take-profit calculations.
+- Risk-to-reward evaluation.
+- Volatility-based risk controls.
+- Exposure and correlation checks.
+- Signal expiry and invalidation.
+
+5. Backtesting and Signal Management
+
+- Historical strategy backtesting.
+- Out-of-sample testing.
+- Walk-forward validation.
+- Paper trading.
+- Signal history.
+- Signal lifecycle management.
+- Performance reporting.
+- Drawdown and risk statistics.
+
+6. Public Dashboard
+
+- Market overview.
+- Cryptocurrency and Forex markets.
+- Published trading signals.
+- Signal history.
+- Market analysis.
+- Performance statistics.
+- Responsive website interface.
+
+Technology Stack
+
+Frontend
+
 - Next.js
 - React
 - TypeScript
 
-### Backend
+Backend
+
 - Python
 - FastAPI
 
-### Infrastructure
+Database and Infrastructure
+
 - PostgreSQL
 - Redis
 - Docker
+- Docker Compose
 - GitHub Actions
 
-## Architecture
+System Architecture
 
-The frontend is public-facing.
+The public website provides access to published market analysis and signals.
 
-The backend, database, strategy configuration,
-and administrative operations remain protected.
+The private backend handles market data collection, analysis, strategy execution, risk validation, and signal management.
 
-The initial system generates analytical signals only.
-It does not execute real-money trades.
+Database credentials, API keys, strategy configurations, and administrative operations must remain protected.
 
-## Development Phases
+The initial system is read-only regarding external trading accounts. It does not execute real-money trades.
+
+Development Roadmap
 
 1. Master Foundation
 2. Market Data Infrastructure
 3. Analysis Infrastructure
 4. Strategy Library
-5. Decision and Risk Engine
+5. Intelligence and Risk Engine
 6. Backtesting and Signal Management
 7. Public Dashboard
-8. Testing and Production Deployment
+8. Professional Testing and Production Deployment
 
-## Development Status
+Current Development Status
 
-Phase 1 - Foundation
+Current Phase: Phase 3 — Analysis Infrastructure
 
-## Getting Started
+Implementation work has progressed through 400 numbered development steps.
 
-Requirements:
+The current focus is expanding the analysis and indicator library.
+
+The project is still under development. Numbered implementation steps do not represent completed production testing or deployment.
+
+Getting Started
+
+Requirements
 
 - Python 3.12+
 - Node.js 20+
 - Docker
 - Docker Compose
 
-Start the development environment:
+Start Development Environment
 
-    docker compose up --build
+docker compose up --build
+
+Local Services
 
 Frontend:
 
-    http://localhost:3000
+http://localhost:3000
 
 Backend API:
 
-    http://localhost:8000
+http://localhost:8000
 
-Backend health check:
+Backend Health Check:
 
-    http://localhost:8000/api/v1/health
+http://localhost:8000/api/v1/health
 
-API documentation:
+API Documentation:
 
-    http://localhost:8000/docs
+http://localhost:8000/docs
 
-## Security
+Security
 
-Never commit real API keys, passwords,
-database credentials, or private secrets.
+- Never commit API keys or passwords.
+- Use environment variables for sensitive configuration.
+- Keep backend and database access protected.
+- Apply authentication and authorization to private operations.
+- Validate incoming market data.
+- Use secure production deployment settings.
 
-Use environment variables for sensitive configuration.
+Important Notice
 
-## Important Notice
+UTIS is a trading research and educational software project.
 
-UTIS is a research and educational software project.
+Generated signals are analytical outputs, not guarantees of future market performance.
 
-Generated signals are analytical outputs, not
-guarantees of future market performance.
+Backtesting results do not guarantee future profitability.
 
-No automatic real-money trade execution is enabled.
+No automatic real-money trade execution is enabled in the initial system.
