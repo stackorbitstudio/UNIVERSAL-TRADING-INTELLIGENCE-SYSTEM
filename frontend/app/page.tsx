@@ -1,4 +1,5 @@
 import LiveMarket from "./components/LiveMarket";
+import LiveSignals from "./components/LiveSignals";
 
 const marketCategories = [
   {
@@ -52,6 +53,8 @@ export default function Home() {
           <span className="status-dot" /> Phase 1 — Foundation
         </div>
       </section>
+
+      <LiveSignals />
 
       <LiveMarket />
 

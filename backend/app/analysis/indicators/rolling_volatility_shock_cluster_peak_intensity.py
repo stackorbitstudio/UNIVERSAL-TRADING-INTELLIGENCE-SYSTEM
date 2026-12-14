@@ -122,7 +122,7 @@ class RollingVolatilityShockClusterPeakIntensityIndicator(TechnicalIndicator):
                 if cluster_peaks else Decimal("0")
             )
 
-            candle_index = vp + bp + end
+            candle_index = vp + bp + end - 1
 
             results.append(
                 IndicatorValue(

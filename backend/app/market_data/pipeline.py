@@ -19,7 +19,7 @@ from app.market_data.rate_limiter import (
     AsyncRateLimiter,
     RateLimitConfig,
 )
-from app.market_data.symbol_mapper import SymbolMapper
+from app.market_data.providers.symbol_mapper import SymbolMapper
 from app.market_data.schemas import MarketTickerData
 
 

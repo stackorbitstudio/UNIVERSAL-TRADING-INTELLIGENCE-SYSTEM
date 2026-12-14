@@ -83,6 +83,17 @@ class AnalysisInput:
         if len(timestamps) != len(set(timestamps)):
             raise ValueError("Duplicate candle timestamps detected.")
 
+    # Sequence behaviour, so indicators that expect a list of candles
+    # also work when the engine passes an AnalysisInput.
+    def __len__(self) -> int:
+        return len(self.candles)
+
+    def __getitem__(self, index):
+        return self.candles[index]
+
+    def __iter__(self):
+        return iter(self.candles)
+
 
 @dataclass(frozen=True)
 class IndicatorValue:
@@ -92,6 +103,7 @@ class IndicatorValue:
     value: Decimal
     timestamp: datetime
     parameters: tuple[tuple[str, str], ...] = ()
+    metadata: dict | None = None
 
 
 @dataclass(frozen=True)

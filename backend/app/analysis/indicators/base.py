@@ -4,6 +4,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
 from app.analysis.models import AnalysisInput, IndicatorValue
 
@@ -21,6 +22,9 @@ class IndicatorConfig:
 
 class TechnicalIndicator(ABC):
     """Abstract base class for technical indicators."""
+
+    def __init__(self, config: IndicatorConfig | None = None) -> None:
+        self.config = config or IndicatorConfig()
 
     @property
     @abstractmethod
@@ -61,4 +65,29 @@ class TechnicalIndicator(ABC):
                 f"Indicator requires at least {minimum} candles; "
                 f"received {len(data.candles)}."
       )
-      
+
+
+def decimal_value(value: Decimal | int | float | str) -> Decimal:
+    """Module-level form of TechnicalIndicator.decimal_value."""
+
+    return TechnicalIndicator.decimal_value(value)
+
+
+def require_candles(data: Any, minimum: int = 1):
+    """Check the candle count and return the candles.
+
+    Accepts an AnalysisInput or a plain sequence of OHLCV candles.
+    """
+
+    candles = getattr(data, "candles", data)
+
+    if minimum < 1:
+        raise ValueError("Minimum candle count must be positive.")
+
+    if len(candles) < minimum:
+        raise ValueError(
+            f"Indicator requires at least {minimum} candles; "
+            f"received {len(candles)}."
+        )
+
+    return candles

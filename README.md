@@ -210,3 +210,29 @@ Generated signals are analytical outputs, not guarantees of future market perfor
 Backtesting results do not guarantee future profitability.
 
 No automatic real-money trade execution is enabled in the initial system.
+
+## Local Signals (works without Docker)
+
+Signal, position size, and backtest from your own CSV of closed candles
+(header: `timestamp,open,high,low,close,volume`):
+
+```bash
+cd backend
+python -m app.signals.cli data.csv BTC/USDT 4h --capital 1000
+```
+
+Run the tests:
+
+```bash
+cd backend
+python -m unittest discover -s tests -t .
+```
+
+The trend pullback strategy is an example and has not been proven profitable.
+The backtest includes a flat 0.1% round-trip cost and ignores funding and swap.
+
+## Website Signals
+
+`frontend/app/components/LiveSignals.tsx` shows BTC and ETH signals from closed
+4h Binance candles. It runs in the browser and does not need the backend.
+Pushing to `main` publishes the website through GitHub Pages (`deploy.yml`).

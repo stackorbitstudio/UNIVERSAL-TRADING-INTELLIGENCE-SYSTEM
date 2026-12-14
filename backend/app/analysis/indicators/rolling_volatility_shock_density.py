@@ -107,7 +107,7 @@ class RollingVolatilityShockDensityIndicator(TechnicalIndicator):
             ) * Decimal("100")
 
             candle_index = (
-                volatility_period + baseline_period + end
+                volatility_period + baseline_period + end - 1
             )
 
             results.append(

@@ -106,7 +106,7 @@ class RollingVolatilityShockClustersIndicator(TechnicalIndicator):
                 and (index == 0 or window[index - 1] == 0)
             )
 
-            candle_index = baseline_period + end - 1
+            candle_index = period + baseline_period + end - 1
 
             results.append(
                 IndicatorValue(

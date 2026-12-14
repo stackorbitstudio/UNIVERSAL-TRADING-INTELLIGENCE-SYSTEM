@@ -93,7 +93,7 @@ class RollingVolatilityTrendIndicator(TechnicalIndicator):
             results.append(
                 IndicatorValue(
                     name=self.name,
-                    timestamp=candles[end + period].timestamp,
+                    timestamp=candles[end + period - 1].timestamp,
                     value=self._slope(window),
                 )
             )

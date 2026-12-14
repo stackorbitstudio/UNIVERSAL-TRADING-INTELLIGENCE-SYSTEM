@@ -106,7 +106,7 @@ class RollingVolatilityShockClusterFrequencyIndicator(TechnicalIndicator):
                 Decimal(cluster_count) / Decimal(period)
             ) * Decimal("100")
 
-            candle_index = vp + bp + end
+            candle_index = vp + bp + end - 1
 
             results.append(
                 IndicatorValue(

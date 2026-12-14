@@ -82,7 +82,7 @@ class RollingVolatilityZScoreIndicator(TechnicalIndicator):
                 volatility_values[index] - mean
             ) / standard_deviation
 
-            candle_index = index + period + 1
+            candle_index = index + period
 
             results.append(
                 IndicatorValue(

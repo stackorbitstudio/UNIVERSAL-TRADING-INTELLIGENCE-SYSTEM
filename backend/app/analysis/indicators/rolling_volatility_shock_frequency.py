@@ -104,7 +104,7 @@ class RollingVolatilityShockFrequencyIndicator(TechnicalIndicator):
                 / Decimal(period)
             ) * Decimal("100")
 
-            candle_index = end + baseline_period + period
+            candle_index = end + baseline_period + period - 1
 
             results.append(
                 IndicatorValue(

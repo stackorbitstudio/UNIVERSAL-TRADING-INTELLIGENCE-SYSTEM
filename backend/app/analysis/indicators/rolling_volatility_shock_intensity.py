@@ -105,7 +105,7 @@ class RollingVolatilityShockIntensityIndicator(TechnicalIndicator):
             results.append(
                 IndicatorValue(
                     name=self.name,
-                    timestamp=candles[index + period + 1].timestamp,
+                    timestamp=candles[index + period].timestamp,
                     value=intensity,
                 )
             )

@@ -104,7 +104,7 @@ class RollingVolatilityShockClusteringIndicator(TechnicalIndicator):
                 if flag == 1 and (index == 0 or window[index - 1] == 0)
             )
 
-            candle_index = vp + bp + end
+            candle_index = vp + bp + end - 1
 
             results.append(
                 IndicatorValue(

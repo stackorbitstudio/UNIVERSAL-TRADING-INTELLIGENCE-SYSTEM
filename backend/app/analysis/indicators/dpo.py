@@ -78,7 +78,7 @@ class DPOIndicator(TechnicalIndicator):
                 IndicatorValue(
                     name="dpo",
                     value=dpo,
-                    timestamp=data[historical_index].timestamp,
+                    timestamp=data[index].timestamp,
                     parameters=parameters,
                 )
             )

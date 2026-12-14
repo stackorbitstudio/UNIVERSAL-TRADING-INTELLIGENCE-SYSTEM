@@ -106,7 +106,7 @@ class RollingVolatilityShockRecencyIndicator(TechnicalIndicator):
 
             recency = index - last_shock_index
 
-            candle_index = index + period + baseline_period + 1
+            candle_index = index + period + baseline_period
 
             results.append(
                 IndicatorValue(

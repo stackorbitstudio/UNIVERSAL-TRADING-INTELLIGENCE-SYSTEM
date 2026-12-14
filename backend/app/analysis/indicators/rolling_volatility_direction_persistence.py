@@ -102,7 +102,7 @@ class RollingVolatilityDirectionPersistenceIndicator(TechnicalIndicator):
                 / Decimal(len(transitions))
             ) * Decimal("100")
 
-            candle_index = end + period + 1
+            candle_index = end + period
 
             results.append(
                 IndicatorValue(

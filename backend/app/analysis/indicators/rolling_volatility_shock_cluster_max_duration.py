@@ -107,7 +107,7 @@ class RollingVolatilityShockClusterMaxDurationIndicator(TechnicalIndicator):
                 else:
                     current_duration = 0
 
-            candle_index = vp + bp + end
+            candle_index = vp + bp + end - 1
 
             results.append(
                 IndicatorValue(

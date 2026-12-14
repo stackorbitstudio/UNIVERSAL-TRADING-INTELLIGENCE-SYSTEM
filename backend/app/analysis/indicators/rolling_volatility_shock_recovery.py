@@ -113,7 +113,7 @@ class RollingVolatilityShockRecoveryIndicator(TechnicalIndicator):
             results.append(
                 IndicatorValue(
                     name=self.name,
-                    timestamp=candles[index + period + baseline_period + 1].timestamp,
+                    timestamp=candles[index + period + baseline_period].timestamp,
                     value=Decimal(recovery_count),
                 )
             )
