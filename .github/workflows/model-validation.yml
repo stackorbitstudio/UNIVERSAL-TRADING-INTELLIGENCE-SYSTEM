@@ -83,21 +83,9 @@ jobs:
         run: python -m scripts.test_database
 
       - name: Create separate migration test database
-        working-directory: backend
         run: |
-          python - <<'PY'
-          import psycopg
-
-          with psycopg.connect(
-              "postgresql://utis_user:utis_test_password@localhost:5432/utis_test_db",
-              autocommit=True,
-          ) as connection:
-              connection.execute(
-                  "CREATE DATABASE utis_migration_db"
-              )
-
-          print("Migration test database created.")
-          PY
+          sudo -u postgres createdb -O utis_user utis_migration_db
+          echo "Migration test database created successfully."
 
       - name: Apply initial Alembic migration
         working-directory: backend
