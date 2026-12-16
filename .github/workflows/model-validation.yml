@@ -21,21 +21,6 @@ jobs:
   validate-models:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: utis_test_db
-          POSTGRES_USER: utis_user
-          POSTGRES_PASSWORD: utis_test_password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U utis_user -d utis_test_db"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     env:
       UTIS_ENV: testing
       UTIS_DATABASE_URL: postgresql://utis_user:utis_test_password@localhost:5432/utis_test_db
@@ -48,18 +33,46 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: "pip"
+          cache: pip
           cache-dependency-path: backend/requirements.txt
 
-      - name: Install backend dependencies
+      - name: Install PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-client
+
+      - name: Start PostgreSQL and create test database
+        run: |
+          sudo systemctl start postgresql
+
+          sudo -u postgres psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT FROM pg_catalog.pg_roles
+              WHERE rolname = 'utis_user'
+            ) THEN
+              CREATE ROLE utis_user LOGIN PASSWORD 'utis_test_password';
+            END IF;
+          END
+          $$;
+
+          ALTER ROLE utis_user WITH PASSWORD 'utis_test_password';
+          SQL
+
+          sudo -u postgres createdb -O utis_user utis_test_db
+
+          pg_isready -h localhost -p 5432
+
+      - name: Install backend and test dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
           pip install pytest
 
-      - name: Run strategy library tests
+      - name: Run complete backend test suite
         working-directory: backend
-        run: python -m pytest tests/test_strategy_library.py -v
+        run: python -m pytest tests -v
 
       - name: Validate database models
         working-directory: backend
