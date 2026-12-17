@@ -121,9 +121,13 @@ def evaluate_approval(
     Rules:
         1. Failed risk validation always results in REJECTED.
         2. Manual approval can be required by configuration.
-        3. A configured risk threshold can trigger manual review.
-        4. Missing manual approval produces PENDING when allowed.
-        5. Manual approval never overrides failed risk validation.
+        3. Missing manual approval produces PENDING when allowed.
+        4. Manual approval never overrides failed risk validation.
+        5. Manual denial rejects an otherwise validated trade.
+
+    The manual_approval_risk_percent setting is validated but is not
+    currently used to trigger review. Account-equity-based risk
+    percentage calculation is not available through this interface.
 
     This function does not execute trades, submit orders, or contact
     an exchange or broker. Manual approval is supplied by the caller.
@@ -147,11 +151,10 @@ def evaluate_approval(
         )
 
     assessment = validation.assessment
-    reasons: list[str] = []
 
-    # A failed risk validation cannot be overridden.
+    # Failed risk validation can never be overridden.
     if not assessment.approved:
-        reasons.extend(assessment.reasons)
+        reasons = list(assessment.reasons)
 
         if not reasons:
             reasons.append("Risk validation rejected this trade.")
@@ -171,12 +174,8 @@ def evaluate_approval(
     # Determine whether manual review is required.
     manual_review_required = config.require_manual_approval
 
-    threshold = config.manual_approval_risk_percent
-
-    if threshold is not None and assessment.risk_amount is not None:
-        # Risk percentage cannot be calculated reliably without
-        # account equity, which is not supplied by this interface.
-        pass
+    # The risk-percent threshold is intentionally not applied here:
+    # this interface does not receive account equity.
 
     if not manual_review_required:
         return ApprovalResult(
@@ -191,7 +190,7 @@ def evaluate_approval(
             validation_approved=True,
         )
 
-    # Manual review is required.
+    # Manual approval has been granted.
     if manual_approval_granted is True:
         return ApprovalResult(
             status="APPROVED",
@@ -205,9 +204,8 @@ def evaluate_approval(
             validation_approved=True,
         )
 
+    # Manual approval has explicitly been denied.
     if manual_approval_granted is False:
-        reasons.append("Manual approval was denied.")
-
         return ApprovalResult(
             status="REJECTED",
             approved=False,
@@ -216,13 +214,12 @@ def evaluate_approval(
             market=validation.market,
             timeframe=validation.timeframe,
             direction=validation.direction,
-            reasons=tuple(reasons),
+            reasons=("Manual approval was denied.",),
             validation_approved=True,
         )
 
+    # No manual decision has been supplied.
     if config.allow_pending_status:
-        reasons.append("Manual approval is still pending.")
-
         return ApprovalResult(
             status="PENDING",
             approved=False,
@@ -231,14 +228,11 @@ def evaluate_approval(
             market=validation.market,
             timeframe=validation.timeframe,
             direction=validation.direction,
-            reasons=tuple(reasons),
+            reasons=("Manual approval is still pending.",),
             validation_approved=True,
         )
 
-    reasons.append(
-        "Manual approval is required but no decision was supplied."
-    )
-
+    # Pending status is disabled, so unresolved approval is rejected.
     return ApprovalResult(
         status="REJECTED",
         approved=False,
@@ -247,7 +241,9 @@ def evaluate_approval(
         market=validation.market,
         timeframe=validation.timeframe,
         direction=validation.direction,
-        reasons=tuple(reasons),
+        reasons=(
+            "Manual approval is required but no decision was supplied.",
+        ),
         validation_approved=True,
-            )
-            
+    )
+    
