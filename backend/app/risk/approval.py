@@ -80,14 +80,7 @@ class ApprovalResult:
             )
 
         if self.status == "PENDING" and not self.manual_review_required:
-            raise ValueError(
-                "Pending status requires manual review."
-            )
-
-        if self.status == "REJECTED" and self.validation_approved:
-            raise ValueError(
-                "A validated trade cannot be marked rejected without a reason."
-            )
+            raise ValueError("Pending status requires manual review.")
 
         for name, value in (
             ("symbol", self.symbol),
@@ -106,6 +99,9 @@ class ApprovalResult:
             for reason in self.reasons
         ):
             raise ValueError("Approval reasons must be non-empty strings.")
+
+        if self.status == "REJECTED" and not self.reasons:
+            raise ValueError("Rejected results must contain a reason.")
 
         if self.status == "APPROVED" and self.reasons:
             raise ValueError(
@@ -151,7 +147,6 @@ def evaluate_approval(
         )
 
     assessment = validation.assessment
-
     reasons: list[str] = []
 
     # A failed risk validation cannot be overridden.
@@ -179,18 +174,9 @@ def evaluate_approval(
     threshold = config.manual_approval_risk_percent
 
     if threshold is not None and assessment.risk_amount is not None:
-        risk_percent = (
-            assessment.risk_amount
-            / validation.limit_result.checks[0].actual_value
-            if False
-            else None
-        )
-
-        # Risk amount is an absolute monetary value. Its percentage
-        # cannot be inferred reliably without account equity here.
-        # Therefore the threshold is intentionally not applied unless
-        # a future interface supplies account equity explicitly.
-        _ = risk_percent
+        # Risk percentage cannot be calculated reliably without
+        # account equity, which is not supplied by this interface.
+        pass
 
     if not manual_review_required:
         return ApprovalResult(
@@ -263,5 +249,5 @@ def evaluate_approval(
         direction=validation.direction,
         reasons=tuple(reasons),
         validation_approved=True,
-  )
-              
+            )
+            
