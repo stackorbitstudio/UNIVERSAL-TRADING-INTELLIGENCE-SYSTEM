@@ -24,7 +24,9 @@ class RiskValidatorConfig:
         )
 
         if any(not isinstance(value, bool) for value in values):
-            raise TypeError("Validator configuration values must be boolean.")
+            raise TypeError(
+                "Validator configuration values must be boolean."
+            )
 
 
 @dataclass(frozen=True)
@@ -54,8 +56,13 @@ class RiskValidationResult:
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} cannot be empty.")
 
-        if self.assessment.approved != self.limit_result.approved:
-            raise ValueError("Assessment and limit approval must match.")
+        # A failed risk limit must never result in approval.
+        # However, validation may reject a trade for additional reasons
+        # even when all quantitative risk limits have passed.
+        if self.assessment.approved and not self.limit_result.approved:
+            raise ValueError(
+                "Assessment cannot approve when risk limits failed."
+            )
 
 
 def validate_trade_risk(
@@ -124,7 +131,9 @@ def validate_trade_risk(
 
     # Direction checks.
     if context.direction == "WAIT" and config.reject_wait_signals:
-        reasons.append("WAIT signals cannot be approved as trade entries.")
+        reasons.append(
+            "WAIT signals cannot be approved as trade entries."
+        )
 
     if context.direction == "NO_TRADE" and config.reject_no_trade_signals:
         reasons.append("NO_TRADE signals cannot be approved.")
@@ -184,7 +193,7 @@ def validate_trade_risk(
         if risk_distance > 0 and reward_distance > 0:
             calculated_ratio = reward_distance / risk_distance
 
-    # Evaluate configured quantitative limits.
+    # Evaluate configured quantitative risk limits.
     limit_result = evaluate_risk_limits(
         context=context,
         profile=profile,
@@ -217,5 +226,5 @@ def validate_trade_risk(
         market=context.market,
         timeframe=context.timeframe,
         direction=context.direction,
-  )
-          
+        )
+            
