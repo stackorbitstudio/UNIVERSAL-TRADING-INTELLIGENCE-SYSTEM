@@ -1,33 +1,19 @@
 
-"""Production safety tests for the UTIS signal-only architecture.
-
-These tests ensure that:
-- The public API does not expose live order execution endpoints.
-- API endpoints remain read-only.
-- Signal management stores informational signals only.
-- Backtesting execution remains a historical simulation.
-- Position sizing never exceeds available capital.
-"""
+"""Production safety tests for the UTIS signal-only architecture."""
 
 import os
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
-from fastapi.routing import APIRoute
 
-# The application requires a database URL during import.
-# This test-only fallback does not open a database connection.
 os.environ.setdefault(
     "UTIS_DATABASE_URL",
     "postgresql://utis_test:utis_test@localhost:5432/utis_test",
 )
 
 from app.analysis.models import OHLCV
-from app.backtesting.execution import (
-    ExecutionFill,
-    simulate_entry,
-)
+from app.backtesting.execution import ExecutionFill, simulate_entry
 from app.main import app
 from app.signals.manager import SignalManager
 from app.signals.models import SignalRecord
@@ -39,16 +25,16 @@ from app.signals.risk import position_size
 # ==========================================================
 
 def test_api_does_not_expose_live_order_execution_endpoints():
-    """The API must not expose live trading or order submission routes."""
+    """The public API must not expose live order execution routes."""
 
-    api_routes = [
-        route
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        and route.path.startswith("/api/")
+    api_paths = [
+        path
+        for path in app.openapi()["paths"]
+        if path.startswith("/api/")
     ]
 
-    assert api_routes, "Expected at least one API route."
+    assert api_paths, "Expected at least one registered API route."
+    assert "/api/v1/health" in api_paths
 
     forbidden_path_terms = (
         "order",
@@ -58,43 +44,41 @@ def test_api_does_not_expose_live_order_execution_endpoints():
         "live-trade",
     )
 
-    for route in api_routes:
-        path = route.path.lower()
+    for path in api_paths:
+        normalized_path = path.lower()
 
         assert not any(
-            term in path
+            term in normalized_path
             for term in forbidden_path_terms
-        ), (
-            "Live execution endpoint detected: "
-            f"{route.path}"
-        )
+        ), f"Live execution endpoint detected: {path}"
 
 
 def test_api_routes_do_not_allow_mutating_http_methods():
-    """Public API routes must not submit or modify live trades."""
+    """Public API routes must not expose trade-mutating methods."""
 
     mutating_methods = {
-        "POST",
-        "PUT",
-        "PATCH",
-        "DELETE",
+        "post",
+        "put",
+        "patch",
+        "delete",
     }
 
-    api_routes = [
-        route
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        and route.path.startswith("/api/")
-    ]
+    api_paths = {
+        path: operations
+        for path, operations in app.openapi()["paths"].items()
+        if path.startswith("/api/")
+    }
 
-    for route in api_routes:
-        forbidden_methods = route.methods.intersection(
+    assert api_paths, "Expected at least one registered API route."
+
+    for path, operations in api_paths.items():
+        exposed_methods = set(operations).intersection(
             mutating_methods
         )
 
-        assert not forbidden_methods, (
-            f"Mutating methods are not permitted on "
-            f"{route.path}: {sorted(forbidden_methods)}"
+        assert not exposed_methods, (
+            f"Mutating methods are not permitted on {path}: "
+            f"{sorted(exposed_methods)}"
         )
 
 
@@ -149,10 +133,9 @@ def make_signal(
 
 
 def test_signal_manager_records_information_without_order_execution():
-    """Signal management must store a signal and its audit event."""
+    """Signal management stores informational signals and audit events."""
 
     manager = SignalManager()
-
     signal = make_signal()
 
     registered = manager.register_signal(signal)
@@ -170,17 +153,9 @@ def test_signal_manager_records_information_without_order_execution():
     assert manager.get_active_signal_count() == 1
 
 
-@pytest.mark.parametrize(
-    "direction",
-    [
-        "WAIT",
-        "NO_TRADE",
-    ],
-)
-def test_non_directional_signals_cannot_contain_trade_levels(
-    direction,
-):
-    """WAIT and NO_TRADE signals must not contain execution levels."""
+@pytest.mark.parametrize("direction", ["WAIT", "NO_TRADE"])
+def test_non_directional_signals_cannot_contain_trade_levels(direction):
+    """WAIT and NO_TRADE signals must not contain trade levels."""
 
     signal = make_signal(direction=direction)
 
@@ -190,16 +165,8 @@ def test_non_directional_signals_cannot_contain_trade_levels(
     assert signal.take_profit is None
 
 
-@pytest.mark.parametrize(
-    "direction",
-    [
-        "BUY",
-        "SELL",
-    ],
-)
-def test_directional_signals_require_valid_trade_levels(
-    direction,
-):
+@pytest.mark.parametrize("direction", ["BUY", "SELL"])
+def test_directional_signals_require_valid_trade_levels(direction):
     """BUY and SELL signals must contain valid informational levels."""
 
     signal = make_signal(direction=direction)
@@ -214,7 +181,7 @@ def test_directional_signals_require_valid_trade_levels(
 
 
 def test_directional_signal_without_levels_is_rejected():
-    """A directional signal must never omit its required levels."""
+    """A directional signal must not omit its required levels."""
 
     now = datetime.now(timezone.utc)
 
@@ -311,7 +278,7 @@ def test_position_size_never_exceeds_available_capital():
 
 
 def test_position_size_respects_two_percent_risk_limit():
-    """Position sizing must reject risk above the configured hard limit."""
+    """Position sizing must reject risk above the hard limit."""
 
     with pytest.raises(ValueError):
         position_size(
@@ -336,12 +303,12 @@ def test_position_size_rejects_invalid_capital_or_prices(
     entry,
     stop_loss,
 ):
-    """Invalid capital and price inputs must never produce a position."""
+    """Invalid capital and prices must never produce a position."""
 
     with pytest.raises(ValueError):
         position_size(
             capital=capital,
             entry=entry,
             stop_loss=stop_loss,
-)
-  
+    )
+    
