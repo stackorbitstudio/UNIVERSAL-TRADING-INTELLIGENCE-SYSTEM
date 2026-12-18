@@ -4,7 +4,6 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -525,7 +524,11 @@ class FakeProvider:
 
     def __init__(self, ticker=None, candles=None, error=None):
         self.ticker = ticker or make_ticker(provider="fake")
-        self.candles = candles if candles is not None else [make_candle(provider="fake")]
+        self.candles = (
+            candles
+            if candles is not None
+            else [make_candle(provider="fake")]
+        )
         self.error = error
 
     async def fetch_ticker(self, instrument_id, symbol):
@@ -777,4 +780,4 @@ def test_binance_provider_rejects_invalid_ticker_response():
 
 def test_binance_provider_rejects_invalid_candle_row():
     async def scenario():
-        def handler(request):
+        def handl
