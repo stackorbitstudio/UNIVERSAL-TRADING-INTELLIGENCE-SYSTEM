@@ -541,8 +541,9 @@ def test_normalizer_converts_candle_timestamps_and_provider():
     assert normalized.close_time == BASE_TIME + timedelta(hours=1)
     assert normalized.provider == "binance"
 
-    # Normalization must not mutate the original model.
-    assert candle.provider == " BINANCE "
+    # Pydantic schema strips whitespace when the model is created.
+    # Normalization returns a separate model and does not mutate it.
+    assert candle.provider == "BINANCE"
 
 
 def test_normalizer_sorts_candles_chronologically():
@@ -570,11 +571,13 @@ def test_normalizer_sorts_by_instrument_before_time():
     first = make_candle(
         instrument_id=2,
         open_time=BASE_TIME,
+        close_time=BASE_TIME + timedelta(hours=1),
     )
 
     second = make_candle(
         instrument_id=1,
         open_time=BASE_TIME + timedelta(hours=1),
+        close_time=BASE_TIME + timedelta(hours=2),
     )
 
     result = normalizer.normalize_candles([first, second])
@@ -602,4 +605,5 @@ def test_normalizer_preserves_candle_count_and_values():
         candle.close_price for candle in result
     ] == [
         candle.close_price for candle in candles
-]
+    ]
+    
