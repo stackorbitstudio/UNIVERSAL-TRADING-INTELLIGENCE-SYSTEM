@@ -384,7 +384,6 @@ def test_freshness_monitor_rejects_future_timestamp():
     assert result.is_fresh is False
     assert "future" in result.message.lower()
 
-
 def test_freshness_monitor_rejects_naive_check_time():
     monitor = MarketDataFreshnessMonitor()
 
@@ -780,4 +779,35 @@ def test_binance_provider_rejects_invalid_ticker_response():
 
 def test_binance_provider_rejects_invalid_candle_row():
     async def scenario():
-        def handl
+        def handler(request):
+            return httpx.Response(
+                200,
+                json=[
+                    [
+                        int(NOW.timestamp() * 1000),
+                        "100",
+                    ]
+                ],
+            )
+
+        client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler)
+        )
+
+        provider = BinanceProvider(client=client)
+
+        try:
+            with pytest.raises(ProviderInvalidResponseError):
+                await provider.fetch_candles(
+                    instrument_id=1,
+                    symbol="BTCUSDT",
+                    timeframe=Timeframe.H1,
+                    start_time=NOW - timedelta(hours=2),
+                    end_time=NOW,
+                    limit=10,
+                )
+        finally:
+            await client.aclose()
+
+    asyncio.run(scenario())
+
