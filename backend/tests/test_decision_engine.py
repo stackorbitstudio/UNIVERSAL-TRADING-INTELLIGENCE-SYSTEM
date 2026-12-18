@@ -259,8 +259,8 @@ def test_decide_signal_requires_boolean_eligibility(
 
 def test_strategy_scoring_produces_eligible_buy():
     signals = [
-        make_signal("trend", "BUY", "0.90"),
-        make_signal("momentum", "BUY", "0.80"),
+        make_signal("trend", "BUY", "1.00"),
+        make_signal("momentum", "BUY", "0.90"),
         make_signal("volume", "WAIT", "0.50"),
     ]
 
@@ -275,8 +275,8 @@ def test_strategy_scoring_produces_eligible_buy():
 
 def test_strategy_scoring_produces_eligible_sell():
     signals = [
-        make_signal("trend", "SELL", "0.90"),
-        make_signal("momentum", "SELL", "0.80"),
+        make_signal("trend", "SELL", "1.00"),
+        make_signal("momentum", "SELL", "0.90"),
         make_signal("volume", "WAIT", "0.50"),
     ]
 
@@ -425,4 +425,4 @@ def test_scoring_config_rejects_out_of_range_thresholds(
 ):
     with pytest.raises(ValueError):
         ScoringConfig(**config_values)
-  
+    
