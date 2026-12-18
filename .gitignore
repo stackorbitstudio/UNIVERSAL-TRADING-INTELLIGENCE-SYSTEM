@@ -1,47 +1,116 @@
 
-# Environment secrets
+# ==========================================
+# UTIS - GIT IGNORE CONFIGURATION
+# ==========================================
+
+
+# ==========================================
+# ENVIRONMENT FILES & SECRETS
+# ==========================================
+
 .env
 .env.*
 !.env.example
 
-# Python
+# Private credentials and local secret files
+*.pem
+*.key
+*.secret
+
+
+# ==========================================
+# PYTHON
+# ==========================================
+
 __pycache__/
 *.py[cod]
 *.pyo
+*.pyd
+*.egg-info/
+
+.Python
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.pyright/
+.tox/
+.nox/
+
 .venv/
 venv/
+ENV/
+env/
 
-# Node
+.coverage
+.coverage.*
+htmlcov/
+
+
+# ==========================================
+# NODE.JS & FRONTEND
+# ==========================================
+
 node_modules/
 .next/
 out/
 dist/
-
-# Build artifacts
 build/
-coverage/
 
-# IDE
+.npm/
+.eslintcache
+*.tsbuildinfo
+
+
+# ==========================================
+# TEST & COVERAGE OUTPUTS
+# ==========================================
+
+coverage/
+test-results/
+playwright-report/
+
+
+# ==========================================
+# IDE & EDITORS
+# ==========================================
+
 .vscode/
 .idea/
+*.swp
+*.swo
 
-# Operating system
+
+# ==========================================
+# OPERATING SYSTEM
+# ==========================================
+
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Logs
+
+# ==========================================
+# LOGS
+# ==========================================
+
 *.log
 logs/
 
-# Database and temporary files
+
+# ==========================================
+# DATABASE & TEMPORARY FILES
+# ==========================================
+
+*.sqlite
 *.sqlite3
 *.db
 tmp/
 temp/
 
-# Docker local data
+
+# ==========================================
+# DOCKER LOCAL DATA
+# ==========================================
+
 postgres_data/
 redis_data/
