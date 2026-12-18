@@ -522,7 +522,14 @@ class FakeProvider:
     provider_name = "fake"
 
     def __init__(self, ticker=None, candles=None, error=None):
-        self.ticker = ticker or make_ticker(provider="fake")
+        self.ticker = (
+    ticker
+    if ticker is not None
+    else make_ticker(
+        provider="fake",
+        observed_at=datetime.now(timezone.utc),
+    )
+        )
         self.candles = (
             candles
             if candles is not None
@@ -552,10 +559,16 @@ class FakeProvider:
         return None
 
 
+
 def test_collector_accepts_valid_provider_ticker():
     async def scenario():
+        valid_ticker = make_ticker(
+            provider="fake",
+            observed_at=datetime.now(timezone.utc),
+        )
+
         registry = ProviderRegistry()
-        registry.register(FakeProvider())
+        registry.register(FakeProvider(ticker=valid_ticker))
 
         collector = MarketDataCollector(
             registry=registry,
@@ -573,6 +586,7 @@ def test_collector_accepts_valid_provider_ticker():
         assert results[0].error is None
 
     asyncio.run(scenario())
+
 
 
 def test_collector_rejects_stale_provider_ticker():
