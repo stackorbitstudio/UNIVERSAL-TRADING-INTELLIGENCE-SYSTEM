@@ -256,24 +256,31 @@ def test_mean_reversion_waits_for_sufficient_history():
 # MARKET STRUCTURE
 # ==========================================================
 
+
 def test_market_structure_detects_bullish_structure():
     candles = [
-        make_candle(8),
-        make_candle(8),
-        make_candle(8),
-        make_candle(8),
         {
-            "open": 10.0,
-            "high": 12.0,
-            "low": 7.0,
-            "close": 11.0,
+            "open": 7.0,
+            "high": 10.0,
+            "low": 5.0,
+            "close": 8.0,
             "volume": 100.0,
-        },
+        }
+        for _ in range(4)
     ]
+
+    candles.append({
+        "open": 10.0,
+        "high": 12.0,
+        "low": 7.0,
+        "close": 11.0,
+        "volume": 100.0,
+    })
 
     signal = evaluate(MarketStructureStrategy(), candles)
 
     assert_signal_contract(signal, "market_structure", "BUY")
+            
 
 
 def test_market_structure_detects_bearish_structure():
