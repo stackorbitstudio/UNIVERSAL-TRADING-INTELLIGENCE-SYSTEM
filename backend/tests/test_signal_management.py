@@ -463,13 +463,13 @@ class SignalManagementTests(unittest.TestCase):
                 clock=lambda: self.now,
             )
 
-    def test_naive_clock_datetime_is_rejected(self) -> None:
+     def test_naive_clock_datetime_is_rejected(self) -> None:
         manager = SignalManager(
             clock=lambda: datetime(2025, 1, 1)
         )
 
         with self.assertRaises(ValueError):
-            manager.get_signal_count()
+            manager.register_signal(self.make_signal())
 
     def test_expiry_must_be_in_the_future_when_creating_signal(self) -> None:
         with self.assertRaises(ValueError):
