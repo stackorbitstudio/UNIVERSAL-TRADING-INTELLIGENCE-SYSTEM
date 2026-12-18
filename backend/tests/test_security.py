@@ -308,3 +308,4 @@ def test_api_does_not_allow_credentials_in_cors_middleware():
     options = cors_middleware[0].kwargs
 
     assert options["allow_credentials"] is False
+    
