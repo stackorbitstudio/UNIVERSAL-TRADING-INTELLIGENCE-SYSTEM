@@ -53,7 +53,9 @@ describe("UTIS market data tests", () => {
         "https://api.exchangerate.host/latest?base=USD"
       );
 
-      expect(source).toContain('const FOREX_CURRENCIES = ["EUR", "GBP", "JPY", "CHF", "AUD", "CAD"]');
+      expect(source).toContain(
+        'const FOREX_CURRENCIES = ["EUR", "GBP", "JPY", "CHF", "AUD", "CAD"]'
+      );
       expect(source).toContain("base: string");
       expect(source).toContain("rates: Record<string, number>");
     });
@@ -173,7 +175,9 @@ describe("UTIS market data tests", () => {
     });
 
     it("does not implement automatic trade execution", () => {
-      expect(source).toContain(
+      const normalizedSource = source.replace(/\s+/g, " ");
+
+      expect(normalizedSource).toContain(
         "SELL indicates a strategy direction, not an executed trade."
       );
 
@@ -205,7 +209,7 @@ describe("UTIS market data tests", () => {
     });
 
     it("supports resetting market filters", () => {
-      expect(source).toContain("setSearch(\"\")");
+      expect(source).toContain('setSearch("")');
       expect(source).toContain('setMarketType("all")');
     });
 
@@ -277,4 +281,4 @@ describe("UTIS market data tests", () => {
     });
   });
 });
-                     
+       
