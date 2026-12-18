@@ -463,7 +463,7 @@ class SignalManagementTests(unittest.TestCase):
                 clock=lambda: self.now,
             )
 
-     def test_naive_clock_datetime_is_rejected(self) -> None:
+  def test_naive_clock_datetime_is_rejected(self) -> None:
         manager = SignalManager(
             clock=lambda: datetime(2025, 1, 1)
         )
