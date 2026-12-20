@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,14 +28,18 @@ describe("UTIS frontend smoke tests", () => {
     }
   });
 
-  it("renders the expected UTIS homepage content", () => {
+  it("renders the expected UTIS dashboard content", () => {
     const page = readFrontendFile("app/page.tsx");
 
-    expect(page).toContain("Universal Trading");
-    expect(page).toContain("INTELLIGENCE SYSTEM");
-    expect(page).toContain("Trading Intelligence Overview");
-    expect(page).toContain("Crypto & Forex Markets");
-    expect(page).toContain("Trading Signals");
+    expect(page).toContain("Universal Trading Intelligence System");
+    expect(page).toContain("See the market.");
+    expect(page).toContain("Understand the risk.");
+    expect(page).toContain("Intelligence at a glance");
+    expect(page).toContain("Two markets. One intelligence workspace.");
+    expect(page).toContain("Live Market Overview");
+    expect(page).toContain("Signal Intelligence");
+    expect(page).toContain("Your Intelligence Workspace");
+    expect(page).toContain("System Modules");
   });
 
   it("provides links to the main dashboard sections", () => {
@@ -44,9 +47,16 @@ describe("UTIS frontend smoke tests", () => {
 
     const requiredRoutes = [
       'href: "/markets"',
+      'href: "/market-screener"',
+      'href: "/asset-details"',
+      'href: "/technical-analysis"',
       'href: "/signals"',
+      'href: "/signal-history"',
       'href: "/strategies"',
+      'href: "/strategy-details"',
       'href: "/backtesting"',
+      'href: "/performance-reports"',
+      'href: "/risk-analytics"',
     ];
 
     for (const route of requiredRoutes) {
@@ -57,21 +67,25 @@ describe("UTIS frontend smoke tests", () => {
   it("includes the live market and signal components", () => {
     const page = readFrontendFile("app/page.tsx");
 
-    expect(page).toContain('import LiveMarket from "./components/LiveMarket"');
-    expect(page).toContain('import LiveSignals from "./components/LiveSignals"');
+    expect(page).toContain(
+      'import LiveMarket from "./components/LiveMarket"'
+    );
+    expect(page).toContain(
+      'import LiveSignals from "./components/LiveSignals"'
+    );
     expect(page).toContain("<LiveMarket />");
     expect(page).toContain("<LiveSignals />");
   });
 
-  it("includes the trading risk disclaimer", () => {
+  it("includes the trading risk and research disclaimer", () => {
     const page = readFrontendFile("app/page.tsx");
 
-    expect(page).toContain("Risk & Information Disclaimer");
-    expect(page).toContain("does not execute trades");
-    expect(page).toContain("do not guarantee future performance");
+    expect(page).toContain("Risk, Data and Research Disclaimer");
+    expect(page).toMatch(/does not\s+execute trades/);
+    expect(page).toContain("Nothing on");
+    expect(page).toContain("guarantees profitability");
   });
-
-  it("defines valid English-language page metadata and viewport", () => {
+    it("defines valid English-language page metadata and viewport", () => {
     const layout = readFrontendFile("app/layout.tsx");
 
     expect(layout).toMatch(
@@ -87,7 +101,9 @@ describe("UTIS frontend smoke tests", () => {
   it("includes the shared site header and footer", () => {
     const layout = readFrontendFile("app/layout.tsx");
 
-    expect(layout).toContain('import SiteHeader from "./components/SiteHeader"');
+    expect(layout).toContain(
+      'import SiteHeader from "./components/SiteHeader"'
+    );
     expect(layout).toContain("<SiteHeader />");
     expect(layout).toContain("<SiteFooter />");
   });
