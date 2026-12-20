@@ -1,12 +1,8 @@
 
-import type { Metadata } from "next";
-import Link from "next/link";
+"use client";
 
-export const metadata: Metadata = {
-  title: "Market Screener | UTIS",
-  description:
-    "Search and filter the UTIS cryptocurrency and forex instrument directory.",
-};
+import { useMemo, useState } from "react";
+import Link from "next/link";
 
 type MarketCategory = "crypto" | "forex";
 
@@ -98,63 +94,15 @@ const instruments: Instrument[] = [
   },
 ];
 
-type SearchParams = {
-  q?: string | string[];
-  category?: string | string[];
-  quote?: string | string[];
-  sort?: string | string[];
-};
-
-function getParam(value: string | string[] | undefined): string {
-  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
-}
-
 function categoryLabel(category: MarketCategory): string {
   return category === "crypto" ? "Crypto" : "Forex";
 }
 
-export default function MarketScreenerPage({
-  searchParams,
-}: {
-  searchParams?: SearchParams;
-}) {
-  const query = getParam(searchParams?.q).trim().toLowerCase();
-  const selectedCategory = getParam(searchParams?.category).toLowerCase();
-  const selectedQuote = getParam(searchParams?.quote).toUpperCase();
-  const selectedSort = getParam(searchParams?.sort);
-
-  const validCategory =
-    selectedCategory === "crypto" || selectedCategory === "forex"
-      ? selectedCategory
-      : "all";
-
-  const filteredInstruments = instruments.filter((instrument) => {
-    const matchesQuery =
-      query.length === 0 ||
-      instrument.symbol.toLowerCase().includes(query) ||
-      instrument.name.toLowerCase().includes(query) ||
-      instrument.description.toLowerCase().includes(query);
-
-    const matchesCategory =
-      validCategory === "all" ||
-      instrument.category === validCategory;
-
-    const matchesQuote =
-      selectedQuote.length === 0 ||
-      instrument.quote === selectedQuote;
-
-    return matchesQuery && matchesCategory && matchesQuote;
-  });
-
-  if (selectedSort === "za") {
-    filteredInstruments.sort((a, b) =>
-      b.symbol.localeCompare(a.symbol)
-    );
-  } else {
-    filteredInstruments.sort((a, b) =>
-      a.symbol.localeCompare(b.symbol)
-    );
-  }
+export default function MarketScreenerPage() {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const [quote, setQuote] = useState("");
+  const [sort, setSort] = useState("az");
 
   const cryptoCount = instruments.filter(
     (item) => item.category === "crypto"
@@ -168,10 +116,42 @@ export default function MarketScreenerPage({
     new Set(instruments.map((item) => item.quote))
   ).sort();
 
+  const filteredInstruments = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return instruments
+      .filter((instrument) => {
+        const matchesQuery =
+          normalizedQuery.length === 0 ||
+          instrument.symbol.toLowerCase().includes(normalizedQuery) ||
+          instrument.name.toLowerCase().includes(normalizedQuery) ||
+          instrument.description.toLowerCase().includes(normalizedQuery);
+
+        const matchesCategory =
+          category === "all" || instrument.category === category;
+
+        const matchesQuote =
+          quote === "" || instrument.quote === quote;
+
+        return matchesQuery && matchesCategory && matchesQuote;
+      })
+      .sort((a, b) =>
+        sort === "za"
+          ? b.symbol.localeCompare(a.symbol)
+          : a.symbol.localeCompare(b.symbol)
+      );
+  }, [query, category, quote, sort]);
+
+  function resetFilters() {
+    setQuery("");
+    setCategory("all");
+    setQuote("");
+    setSort("az");
+  }
+
   return (
     <main className="min-h-screen bg-[#080b14] text-white">
       <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-12">
-        {/* Page header */}
         <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#172033] via-[#111827] to-[#101b1a] p-6 sm:p-9 lg:p-12">
           <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-violet-500/10 blur-3xl" />
 
@@ -189,8 +169,8 @@ export default function MarketScreenerPage({
 
             <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
               Discover and organize supported market instruments.
-              Narrow your search by asset class, quote currency
-              and instrument name in one workspace.
+              Narrow your search by asset class, quote currency and
+              instrument name in one workspace.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
@@ -211,7 +191,6 @@ export default function MarketScreenerPage({
           </div>
         </section>
 
-        {/* Coverage summary */}
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -250,7 +229,6 @@ export default function MarketScreenerPage({
           </div>
         </section>
 
-        {/* Screener controls */}
         <section id="screener" className="mt-12 scroll-mt-24">
           <div className="mb-5">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
@@ -264,11 +242,7 @@ export default function MarketScreenerPage({
             </p>
           </div>
 
-          <form
-            method="GET"
-            action="/market-screener"
-            className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7"
-          >
+          <div className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7">
             <div className="grid gap-5 lg:grid-cols-2">
               <div>
                 <label
@@ -281,7 +255,8 @@ export default function MarketScreenerPage({
                   id="market-query"
                   name="q"
                   type="search"
-                  defaultValue={getParam(searchParams?.q)}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search Bitcoin, BTC, EUR..."
                   className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-400"
                 />
@@ -297,7 +272,8 @@ export default function MarketScreenerPage({
                 <select
                   id="market-category"
                   name="category"
-                  defaultValue={validCategory}
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
                   className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
                 >
                   <option value="all">All Markets</option>
@@ -316,7 +292,8 @@ export default function MarketScreenerPage({
                 <select
                   id="market-quote"
                   name="quote"
-                  defaultValue={selectedQuote}
+                  value={quote}
+                  onChange={(event) => setQuote(event.target.value)}
                   className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
                 >
                   <option value="">All quote currencies</option>
@@ -338,7 +315,8 @@ export default function MarketScreenerPage({
                 <select
                   id="market-sort"
                   name="sort"
-                  defaultValue={selectedSort === "za" ? "za" : "az"}
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value)}
                   className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
                 >
                   <option value="az">Symbol: A to Z</option>
@@ -349,27 +327,20 @@ export default function MarketScreenerPage({
 
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
               <button
-                type="submit"
-                className="rounded-xl bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
-              >
-                Apply Filters
-              </button>
-
-              <Link
-                href="/market-screener"
+                type="button"
+                onClick={resetFilters}
                 className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-slate-300 transition hover:bg-white/10"
               >
-                Reset
-              </Link>
+                Reset Filters
+              </button>
 
               <p className="text-xs text-slate-500">
-                Filters are applied to the listed instrument directory.
+                Results update instantly as filters change.
               </p>
             </div>
-          </form>
+          </div>
         </section>
 
-        {/* Results */}
         <section className="mt-10">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -447,22 +418,20 @@ export default function MarketScreenerPage({
 
                   {filteredInstruments.length === 0 && (
                     <tr>
-                      <td
-                        colSpan={4}
-                        className="px-5 py-12 text-center"
-                      >
+                      <td colSpan={4} className="px-5 py-12 text-center">
                         <p className="font-semibold text-white">
                           No matching instruments
                         </p>
                         <p className="mt-2 text-sm text-slate-500">
                           Try changing your search or filters.
                         </p>
-                        <Link
-                          href="/market-screener"
-                          className="mt-4 inline-flex text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+                        <button
+                          type="button"
+                          onClick={resetFilters}
+                          className="mt-4 text-sm font-semibold text-emerald-400 hover:text-emerald-300"
                         >
                           Clear all filters
-                        </Link>
+                        </button>
                       </td>
                     </tr>
                   )}
@@ -472,19 +441,17 @@ export default function MarketScreenerPage({
           </div>
         </section>
 
-        {/* Data limitations */}
         <section className="mt-8 rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-5 sm:p-6">
           <h2 className="text-sm font-bold text-amber-300">
             Screener Coverage Notice
           </h2>
           <p className="mt-2 text-xs leading-6 text-slate-400 sm:text-sm">
-            This page currently screens the configured instrument
-            directory. Listing an instrument does not mean that
-            live pricing, trading signals or broker execution
-            support is available for it. Market data availability
-            is shown separately in the Market Overview. Forex
-            entries represent USD-based exchange references and
-            should not be interpreted as executable broker quotes.
+            This page currently screens the configured instrument directory.
+            Listing an instrument does not mean that live pricing, trading
+            signals or broker execution support is available for it. Market
+            data availability is shown separately in the Market Overview.
+            Forex entries represent USD-based exchange references and should
+            not be interpreted as executable broker quotes.
           </p>
         </section>
 
