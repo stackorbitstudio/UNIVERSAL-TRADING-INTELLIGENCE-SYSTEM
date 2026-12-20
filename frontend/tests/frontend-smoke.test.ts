@@ -1,3 +1,4 @@
+
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -70,14 +71,25 @@ describe("UTIS frontend smoke tests", () => {
     expect(page).toContain("do not guarantee future performance");
   });
 
-  it("defines valid English-language page metadata", () => {
+  it("defines valid English-language page metadata and viewport", () => {
     const layout = readFrontendFile("app/layout.tsx");
 
-    expect(layout).toContain('import type { Metadata } from "next"');
-    expect(layout).toContain("export const metadata");
+    expect(layout).toMatch(
+      /import\s+type\s*\{\s*Metadata\s*,\s*Viewport\s*\}\s*from\s*["']next["']/
+    );
+    expect(layout).toContain("export const metadata: Metadata");
+    expect(layout).toContain("export const viewport: Viewport");
     expect(layout).toContain("Universal Trading Intelligence System");
     expect(layout).toContain('<html lang="en">');
     expect(layout).toContain("{children}");
+  });
+
+  it("includes the shared site header and footer", () => {
+    const layout = readFrontendFile("app/layout.tsx");
+
+    expect(layout).toContain('import SiteHeader from "./components/SiteHeader"');
+    expect(layout).toContain("<SiteHeader />");
+    expect(layout).toContain("<SiteFooter />");
   });
 
   it("loads the global stylesheet", () => {
@@ -93,7 +105,7 @@ describe("UTIS frontend smoke tests", () => {
   it("keeps the production static export configuration", () => {
     const config = readFrontendFile("next.config.mjs");
 
-    expect(config).toContain("output: \"export\"");
+    expect(config).toContain('output: "export"');
     expect(config).toContain("basePath:");
     expect(config).toContain("images:");
     expect(config).toContain("unoptimized: true");
