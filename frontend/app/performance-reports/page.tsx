@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
@@ -132,7 +131,6 @@ export default function PerformanceReportsPage() {
   return (
     <main className="min-h-screen bg-[#080b14] px-4 py-8 text-white sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-7xl">
-
         <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b2941] via-[#111827] to-[#0b1220] p-6 sm:p-10">
           <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-purple-500/10 blur-3xl" />
@@ -142,7 +140,6 @@ export default function PerformanceReportsPage() {
               <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300">
                 Intelligence & Research
               </span>
-
               <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
                 Report Integration Pending
               </span>
@@ -166,7 +163,6 @@ export default function PerformanceReportsPage() {
               >
                 Open Backtesting Lab
               </Link>
-
               <Link
                 href="/strategies"
                 className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
@@ -256,7 +252,6 @@ export default function PerformanceReportsPage() {
                       {metric.description}
                     </p>
                   </div>
-
                   <span className="rounded-lg bg-white/5 px-2 py-1 text-[10px] font-bold uppercase text-slate-500">
                     Pending
                   </span>
@@ -265,7 +260,6 @@ export default function PerformanceReportsPage() {
                 <p className="mt-5 text-3xl font-black text-slate-400">
                   —
                 </p>
-
                 <p className="mt-2 text-[11px] text-slate-600">
                   No verified data available
                 </p>
@@ -273,8 +267,7 @@ export default function PerformanceReportsPage() {
             ))}
           </div>
         </section>
-
-        <section className="mt-8 rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7">
+                <section className="mt-8 rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-400">
@@ -288,7 +281,6 @@ export default function PerformanceReportsPage() {
                 performance measurements.
               </p>
             </div>
-
             <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-300">
               Data Pending
             </span>
@@ -305,7 +297,6 @@ export default function PerformanceReportsPage() {
                   <th className="px-4 py-4 font-semibold">Verified Results</th>
                 </tr>
               </thead>
-
               <tbody>
                 {STRATEGIES.map((item) => (
                   <tr
@@ -315,25 +306,23 @@ export default function PerformanceReportsPage() {
                     <td className="px-4 py-4 font-semibold text-white">
                       {item.name}
                     </td>
-
                     <td className="px-4 py-4 text-slate-400">
                       {item.category}
                     </td>
-
                     <td className="px-4 py-4 text-slate-400">
                       {item.markets.join(" / ")}
                     </td>
-
                     <td className="px-4 py-4">
-                      <span className={`rounded-full px-3 py-1 text-[10px] font-bold ${
-                        item.status === "Experimental"
-                          ? "bg-amber-400/10 text-amber-300"
-                          : "bg-slate-400/10 text-slate-400"
-                      }`}>
+                      <span
+                        className={`rounded-full px-3 py-1 text-[10px] font-bold ${
+                          item.status === "Experimental"
+                            ? "bg-amber-400/10 text-amber-300"
+                            : "bg-slate-400/10 text-slate-400"
+                        }`}
+                      >
                         {item.status}
                       </span>
                     </td>
-
                     <td className="px-4 py-4 text-slate-500">
                       Not available
                     </td>
@@ -537,7 +526,34 @@ export default function PerformanceReportsPage() {
                   <th className="px-4 py-4 font-semibold">Period</th>
                   <th className="px-4 py-4 font-semibold">Status</th>
                 </tr>
-     ))
+              </thead>
+              <tbody>
+                {filteredReports.length > 0 ? (
+                  filteredReports.map((report) => (
+                    <tr
+                      key={report.id}
+                      className="border-b border-white/5 last:border-0"
+                    >
+                      <td className="px-4 py-4 text-slate-400">
+                        {report.id}
+                      </td>
+                      <td className="px-4 py-4 font-semibold text-white">
+                        {report.strategy}
+                      </td>
+                      <td className="px-4 py-4 text-slate-400">
+                        {report.market}
+                      </td>
+                      <td className="px-4 py-4 text-slate-400">
+                        {report.symbol}
+                      </td>
+                      <td className="px-4 py-4 text-slate-400">
+                        {report.period}
+                      </td>
+                      <td className="px-4 py-4 text-slate-400">
+                        {report.status}
+                      </td>
+                    </tr>
+                  ))
                 ) : (
                   <tr>
                     <td colSpan={6} className="px-4 py-12 text-center">
@@ -556,7 +572,7 @@ export default function PerformanceReportsPage() {
                   </tr>
                 )}
               </tbody>
-              </table>
+            </table>
           </div>
         </section>
 
@@ -565,7 +581,6 @@ export default function PerformanceReportsPage() {
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-lg text-amber-300">
               !
             </span>
-
             <div>
               <h3 className="text-sm font-bold text-amber-300">
                 Data Integrity & Performance Disclaimer
@@ -583,9 +598,12 @@ export default function PerformanceReportsPage() {
             </div>
           </div>
         </section>
+
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-600">
           <span>UTIS Performance Intelligence</span>
-          <span>Research interface · Report data integration pending</span>
+          <span>
+            Research interface · Report data integration pending
+          </span>
         </footer>
       </div>
     </main>
