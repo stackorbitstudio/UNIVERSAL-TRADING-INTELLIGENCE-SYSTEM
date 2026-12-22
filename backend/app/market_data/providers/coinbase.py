@@ -1,4 +1,3 @@
-
 """Coinbase public market-data provider."""
 
 from datetime import datetime, timedelta, timezone
@@ -29,7 +28,6 @@ class CoinbaseProvider(MarketDataProvider):
         Timeframe.M5: 300,
         Timeframe.M15: 900,
         Timeframe.H1: 3600,
-        Timeframe.H4: 21600,
         Timeframe.D1: 86400,
     }
 
