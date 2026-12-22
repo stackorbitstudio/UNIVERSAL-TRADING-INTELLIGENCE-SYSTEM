@@ -21,10 +21,8 @@ router = APIRouter(
     tags=["UTIS Signals"],
 )
 
-# Shared UTIS strategy engine.
 strategy_engine = StrategyEngine()
 
-# Candle durations used to request a sufficient historical window.
 TIMEFRAME_SECONDS = {
     "1m": 60,
     "5m": 300,
@@ -88,7 +86,7 @@ class SignalGenerationRequest(BaseModel):
 
 
 def serialize_result(signal: Any) -> dict[str, Any]:
-    """Convert an existing UTIS strategy result into API-safe data."""
+    """Convert a UTIS strategy result into API-safe data."""
 
     return {
         "strategy_id": signal.strategy_id,
@@ -118,7 +116,7 @@ def serialize_result(signal: Any) -> dict[str, Any]:
 
 
 def _candle_to_strategy_input(candle: Any) -> dict[str, Any]:
-    """Convert a validated market candle to the StrategyEngine format."""
+    """Convert a validated market candle to StrategyEngine input."""
 
     return {
         "timestamp": candle.open_time.isoformat(),
@@ -134,6 +132,7 @@ def _no_live_signal(
     symbol: str,
     timeframe: str,
     message: str = "No UTIS Signal Yet",
+    candle_count: int = 0,
 ) -> dict[str, Any]:
     """Return an explicit no-signal response without inventing a trade."""
 
@@ -142,9 +141,11 @@ def _no_live_signal(
         "message": message,
         "source": "UTIS StrategyEngine",
         "market_data_provider": "binance",
+        "market_data_type": "raw_ohlcv_only",
         "symbol": symbol,
         "market": "crypto",
         "timeframe": timeframe,
+        "candle_count": candle_count,
         "strategy_count": strategy_engine.get_strategy_count(),
         "evaluated_strategy_count": 0,
         "actionable_signal_count": 0,
@@ -190,7 +191,6 @@ async def generate_utis_signals(
 
     try:
         candle_data = json.loads(candles)
-
         config_data = (
             json.loads(configs)
             if configs is not None
@@ -328,10 +328,10 @@ async def get_live_utis_signals(
     db: Session = Depends(get_db),
 ):
     """
-    Generate live crypto signals using Binance raw OHLCV data
-    and the existing UTIS StrategyEngine.
+    Generate live crypto signals from Binance raw OHLCV data
+    using the existing UTIS StrategyEngine.
 
-    Binance is used only as a market-data provider.
+    Binance is only a raw market-data provider.
     Binance trading signals and recommendations are never consumed.
     This endpoint does not execute trades.
     """
@@ -339,7 +339,6 @@ async def get_live_utis_signals(
     normalized_symbol = symbol.strip().upper()
     timeframe_value = timeframe.value
 
-    # This live endpoint intentionally supports crypto only.
     instrument = (
         db.query(MarketInstrument)
         .filter(
@@ -360,7 +359,6 @@ async def get_live_utis_signals(
             ),
         )
 
-    # Reuse the provider managed by the application lifespan.
     provider_manager = getattr(
         request.app.state,
         "market_data_provider_manager",
@@ -381,8 +379,12 @@ async def get_live_utis_signals(
             detail="Binance raw market-data provider is unavailable.",
         ) from exc
 
-    # Isolate this collection to Binance only.
-    # The shared provider remains owned by the application manager.
+    if binance_provider is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Binance raw market-data provider is unavailable.",
+        )
+
     isolated_registry = ProviderRegistry()
     isolated_registry.register(binance_provider)
 
@@ -393,7 +395,6 @@ async def get_live_utis_signals(
     now = datetime.now(timezone.utc)
     candle_seconds = TIMEFRAME_SECONDS[timeframe_value]
 
-    # Request a window large enough for the requested candle limit.
     start_time = now - timedelta(
         seconds=candle_seconds * (limit + 2)
     )
@@ -434,6 +435,16 @@ async def get_live_utis_signals(
             detail="Unexpected market-data provider returned.",
         )
 
+    # Require at least two collected candles before analysis.
+    # This preserves the insufficient-history safety check.
+    if len(collection.candles) < 2:
+        return _no_live_signal(
+            normalized_symbol,
+            timeframe_value,
+            "Not enough completed Binance candles for UTIS analysis.",
+            candle_count=0,
+        )
+
     # Exclude the currently forming candle to prevent look-ahead bias.
     completed_candles = [
         candle
@@ -445,11 +456,12 @@ async def get_live_utis_signals(
         key=lambda candle: candle.open_time
     )
 
-    if len(completed_candles) < 2:
+    if not completed_candles:
         return _no_live_signal(
             normalized_symbol,
             timeframe_value,
             "Not enough completed Binance candles for UTIS analysis.",
+            candle_count=0,
         )
 
     strategy_candles = [
