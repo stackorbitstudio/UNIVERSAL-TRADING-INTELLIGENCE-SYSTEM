@@ -1,4 +1,3 @@
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -10,6 +9,10 @@ from app.api.v1.endpoints.signals import router as signals_router
 from app.core.config import settings
 from app.core.database import engine
 from app.core.redis import redis_client, close_redis_connection
+from app.market_data.providers.manager import MarketDataProviderManager
+
+
+market_data_provider_manager = MarketDataProviderManager()
 
 
 @asynccontextmanager
@@ -19,12 +22,27 @@ async def lifespan(app: FastAPI):
 
     await redis_client.ping()
 
-    print("UTIS Startup OK - Database + Redis connected")
+    market_data_provider_manager.start()
 
-    yield
+    app.state.market_data_provider_manager = (
+        market_data_provider_manager
+    )
 
-    await close_redis_connection()
-    engine.dispose()
+    print(
+        "UTIS Startup OK - Database + Redis + "
+        "Market Data Providers initialized"
+    )
+
+    try:
+        yield
+    finally:
+        try:
+            await market_data_provider_manager.close()
+        finally:
+            try:
+                await close_redis_connection()
+            finally:
+                engine.dispose()
 
 
 app = FastAPI(
@@ -47,14 +65,12 @@ app.add_middleware(
 )
 
 
-# Existing health endpoint.
 app.include_router(
     health_router,
     prefix=settings.api_prefix,
 )
 
 
-# UTIS-owned strategy signal generation endpoint.
 app.include_router(
     signals_router,
     prefix=settings.api_prefix,
@@ -68,4 +84,3 @@ async def root():
         "service": "Universal Trading Intelligence System",
         "version": "0.1.0",
     }
-    
