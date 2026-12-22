@@ -1,3 +1,4 @@
+
 """Exchange-specific market symbol mapping."""
 
 from dataclasses import dataclass
@@ -13,11 +14,12 @@ class MarketSymbol:
 
     @property
     def normalized_symbol(self) -> str:
+        """Return the canonical BASE/QUOTE representation."""
         return f"{self.base_asset}/{self.quote_asset}"
 
 
 class SymbolMapper:
-    """Convert normalized market symbols into exchange symbols."""
+    """Normalize market symbols and map them to exchange formats."""
 
     SEPARATORS = ("/", "-", "_")
 
@@ -25,54 +27,93 @@ class SymbolMapper:
         "BTC": "XBT",
     }
 
+    SUPPORTED_EXCHANGES = {
+        "binance",
+        "coinbase",
+        "kraken",
+    }
+
     def __init__(
         self,
         custom_mappings: dict[str, dict[str, str]] | None = None,
     ) -> None:
-        self.custom_mappings = custom_mappings or {}
+        self.custom_mappings = {
+            exchange.strip().lower(): {
+                symbol.strip().upper(): mapped_symbol.strip()
+                for symbol, mapped_symbol in mappings.items()
+            }
+            for exchange, mappings in (custom_mappings or {}).items()
+        }
 
     @staticmethod
     def _parse_symbol(symbol: str) -> tuple[str, str]:
-        """Parse symbols such as BTC/USDT or BTC-USDT."""
+        """Parse explicitly separated symbols such as BTC/USDT."""
+
+        if not isinstance(symbol, str):
+            raise ValueError("Symbol must be a string.")
 
         value = symbol.strip().upper()
 
         if not value:
             raise ValueError("Symbol cannot be empty.")
 
-        for separator in SymbolMapper.SEPARATORS:
-            if separator in value:
-                parts = value.split(separator)
+        separators_found = [
+            separator
+            for separator in SymbolMapper.SEPARATORS
+            if separator in value
+        ]
 
-                if len(parts) != 2 or not all(parts):
-                    raise ValueError("Invalid market symbol.")
+        if len(separators_found) != 1:
+            raise ValueError(
+                "Use exactly one quote separator, "
+                "for example BTC/USDT."
+            )
 
-                return parts[0], parts[1]
+        separator = separators_found[0]
+        parts = value.split(separator)
 
-        raise ValueError(
-            "Use an explicit quote separator, for example BTC/USDT."
-        )
+        if len(parts) != 2 or not all(parts):
+            raise ValueError("Invalid market symbol.")
+
+        base, quote = parts
+
+        if base == quote:
+            raise ValueError("Base and quote assets must differ.")
+
+        if any(
+            not asset.replace(".", "").isalnum()
+            for asset in (base, quote)
+        ):
+            raise ValueError("Invalid asset identifier.")
+
+        return base, quote
+
+    @staticmethod
+    def normalize_symbol(symbol: str) -> str:
+        """Return a canonical BASE/QUOTE market symbol."""
+
+        base, quote = SymbolMapper._parse_symbol(symbol)
+        return f"{base}/{quote}"
 
     def map_symbol(
         self,
         exchange: str,
         symbol: str,
     ) -> MarketSymbol:
-        """Map a normalized symbol for a supported exchange."""
+        """Map a normalized symbol to an exchange-specific symbol."""
+
+        if not isinstance(exchange, str):
+            raise ValueError("Exchange must be a string.")
 
         exchange_name = exchange.strip().lower()
 
-        if exchange_name not in {
-            "binance",
-            "coinbase",
-            "kraken",
-        }:
+        if exchange_name not in self.SUPPORTED_EXCHANGES:
             raise ValueError("Unsupported exchange.")
 
         base, quote = self._parse_symbol(symbol)
+        normalized = f"{base}/{quote}"
 
         custom = self.custom_mappings.get(exchange_name, {})
-        normalized = f"{base}/{quote}"
 
         if normalized in custom:
             exchange_symbol = custom[normalized]
@@ -85,11 +126,14 @@ class SymbolMapper:
         else:
             exchange_symbol = f"{base}{quote}"
 
-        if not exchange_symbol.strip():
-            raise ValueError("Mapped exchange symbol cannot be empty.")
+        if not exchange_symbol or not exchange_symbol.strip():
+            raise ValueError(
+                "Mapped exchange symbol cannot be empty."
+            )
 
         return MarketSymbol(
             base_asset=base,
             quote_asset=quote,
             exchange_symbol=exchange_symbol,
-  )
+        )
+        
