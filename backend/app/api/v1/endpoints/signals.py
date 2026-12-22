@@ -1,10 +1,10 @@
 
-from datetime import datetime
+import json
 from decimal import Decimal
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.strategies import StrategyConfig, StrategyEngine
 
@@ -19,11 +19,11 @@ strategy_engine = StrategyEngine()
 
 
 class CandleInput(BaseModel):
-    """Raw OHLCV candle supplied for UTIS analysis."""
+    """Raw OHLCV data for analysis by UTIS."""
 
     model_config = ConfigDict(extra="forbid")
 
-    timestamp: datetime | int | str | None = None
+    timestamp: str | int | None = None
     open: Decimal = Field(gt=0)
     high: Decimal = Field(gt=0)
     low: Decimal = Field(gt=0)
@@ -32,11 +32,11 @@ class CandleInput(BaseModel):
 
 
 class StrategyConfigInput(BaseModel):
-    """Optional configuration for an existing UTIS strategy."""
+    """Configuration for an already registered UTIS strategy."""
 
     model_config = ConfigDict(extra="forbid")
 
-    lookback: int = Field(default=50, ge=2, le=1000)
+    lookback: int = Field(default=50, ge=2, le=500)
     reward_risk: Decimal = Field(default=Decimal("2"), gt=0)
     min_confidence: Decimal = Field(
         default=Decimal("0.55"),
@@ -46,7 +46,7 @@ class StrategyConfigInput(BaseModel):
 
 
 class SignalGenerationRequest(BaseModel):
-    """Input required to evaluate registered UTIS strategies."""
+    """Validated raw market data for UTIS strategy evaluation."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -62,19 +62,15 @@ class SignalGenerationRequest(BaseModel):
         "1d",
         "1w",
     ]
-    candles: list[CandleInput] = Field(min_length=2)
+    candles: list[CandleInput] = Field(min_length=2, max_length=500)
     configs: dict[str, StrategyConfigInput] = Field(
         default_factory=dict
     )
 
 
-def _decimal_value(value: Decimal | None) -> str | None:
-    if value is None:
-        return None
-    return str(value)
+def serialize_result(signal: Any) -> dict[str, Any]:
+    """Convert an existing UTIS strategy result into API-safe data."""
 
-
-def _serialize_strategy_result(signal: Any) -> dict[str, Any]:
     return {
         "strategy_id": signal.strategy_id,
         "symbol": signal.symbol,
@@ -82,17 +78,29 @@ def _serialize_strategy_result(signal: Any) -> dict[str, Any]:
         "timeframe": signal.timeframe,
         "direction": signal.direction,
         "reason": signal.reason,
-        "confidence": _decimal_value(signal.confidence),
-        "entry": _decimal_value(signal.entry),
-        "stop_loss": _decimal_value(signal.stop_loss),
-        "take_profit": _decimal_value(signal.take_profit),
+        "confidence": str(signal.confidence),
+        "entry": (
+            str(signal.entry)
+            if signal.entry is not None
+            else None
+        ),
+        "stop_loss": (
+            str(signal.stop_loss)
+            if signal.stop_loss is not None
+            else None
+        ),
+        "take_profit": (
+            str(signal.take_profit)
+            if signal.take_profit is not None
+            else None
+        ),
         "metadata": signal.metadata,
     }
 
 
 @router.get("/strategies")
 async def get_registered_strategies():
-    """Return the strategies registered in the existing UTIS engine."""
+    """List strategies registered in the existing UTIS engine."""
 
     return {
         "engine": "UTIS StrategyEngine",
@@ -101,25 +109,54 @@ async def get_registered_strategies():
     }
 
 
-@router.post("/generate")
+@router.get("/generate")
 async def generate_utis_signals(
-    request: SignalGenerationRequest,
+    symbol: str = Query(..., min_length=1, max_length=50),
+    market: Literal["crypto", "forex"] = Query(...),
+    timeframe: Literal[
+        "1m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "4h",
+        "1d",
+        "1w",
+    ] = Query(...),
+    candles: str = Query(..., min_length=2, max_length=50000),
+    configs: str | None = Query(default=None, max_length=10000),
 ):
     """
-    Generate signals exclusively through registered UTIS strategies.
+    Evaluate raw OHLCV candles using registered UTIS strategies.
 
-    Input contains raw OHLCV candles only.
-    Every direction in the response comes from StrategyEngine.evaluate().
-    No external signal recommendations are accepted or used.
+    This is a read-only GET endpoint.
+    All signal directions originate from StrategyEngine.evaluate().
     """
 
-    symbol = request.symbol.strip().upper()
+    try:
+        candle_data = json.loads(candles)
 
-    if not symbol:
+        config_data = (
+            json.loads(configs)
+            if configs is not None
+            else {}
+        )
+
+        request = SignalGenerationRequest.model_validate(
+            {
+                "symbol": symbol.strip().upper(),
+                "market": market,
+                "timeframe": timeframe,
+                "candles": candle_data,
+                "configs": config_data,
+            }
+        )
+
+    except (json.JSONDecodeError, ValidationError, TypeError) as exc:
         raise HTTPException(
             status_code=422,
-            detail="A valid symbol is required.",
-        )
+            detail="Invalid UTIS signal request data.",
+        ) from exc
 
     registered_strategies = set(
         strategy_engine.get_registered_strategies()
@@ -138,13 +175,12 @@ async def generate_utis_signals(
             },
         )
 
-    candles = [
+    validated_candles = [
         candle.model_dump(exclude_none=True)
         for candle in request.candles
     ]
 
-    # Reject structurally invalid OHLC candles.
-    for index, candle in enumerate(candles):
+    for index, candle in enumerate(validated_candles):
         if candle["high"] < max(
             candle["open"],
             candle["close"],
@@ -175,10 +211,9 @@ async def generate_utis_signals(
     }
 
     try:
-        # Existing UTIS engine evaluates its registered strategies.
-        strategy_results = strategy_engine.evaluate(
-            candles=candles,
-            symbol=symbol,
+        results = strategy_engine.evaluate(
+            candles=validated_candles,
+            symbol=request.symbol,
             market=request.market,
             timeframe=request.timeframe,
             configs=strategy_configs,
@@ -187,7 +222,7 @@ async def generate_utis_signals(
     except (ValueError, TypeError) as exc:
         raise HTTPException(
             status_code=422,
-            detail=str(exc),
+            detail="UTIS could not evaluate the supplied candles.",
         ) from exc
 
     except Exception as exc:
@@ -197,12 +232,10 @@ async def generate_utis_signals(
         ) from exc
 
     serialized_results = [
-        _serialize_strategy_result(result)
-        for result in strategy_results
+        serialize_result(result)
+        for result in results
     ]
 
-    # Only actual actionable results produced by UTIS strategies
-    # count as generated BUY/SELL signals.
     actionable_results = [
         result
         for result in serialized_results
@@ -220,7 +253,7 @@ async def generate_utis_signals(
         "status": status,
         "message": message,
         "source": "UTIS StrategyEngine",
-        "symbol": symbol,
+        "symbol": request.symbol,
         "market": request.market,
         "timeframe": request.timeframe,
         "strategy_count": strategy_engine.get_strategy_count(),
