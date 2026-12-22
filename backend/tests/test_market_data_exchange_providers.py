@@ -1,3 +1,4 @@
+
 """Dedicated tests for Coinbase and Kraken market-data providers."""
 
 import asyncio
@@ -270,6 +271,81 @@ def test_kraken_provider_parses_candles():
     asyncio.run(scenario())
 
 
+def test_kraken_provider_excludes_incomplete_current_candle():
+    async def scenario():
+        now = datetime.now(timezone.utc)
+
+        current_open = now.replace(
+            minute=0,
+            second=0,
+            microsecond=0,
+        )
+
+        previous_open = current_open - timedelta(hours=1)
+
+        previous_timestamp = int(previous_open.timestamp())
+        current_timestamp = int(current_open.timestamp())
+
+        def handler(request):
+            assert request.url.path.endswith("/OHLC")
+            assert request.url.params["interval"] == "60"
+
+            return httpx.Response(
+                200,
+                json={
+                    "error": [],
+                    "result": {
+                        "XXBTZUSD": [
+                            [
+                                previous_timestamp,
+                                "100",
+                                "105",
+                                "95",
+                                "102",
+                                "101",
+                                "10",
+                                8,
+                            ],
+                            [
+                                current_timestamp,
+                                "102",
+                                "110",
+                                "100",
+                                "108",
+                                "105",
+                                "20",
+                                10,
+                            ],
+                        ],
+                        "last": current_timestamp,
+                    },
+                },
+            )
+
+        client = make_client(handler)
+        provider = KrakenProvider(client=client)
+
+        try:
+            candles = await provider.fetch_candles(
+                instrument_id=2,
+                symbol="XBTUSD",
+                timeframe=Timeframe.H1,
+                start_time=previous_open,
+                end_time=current_open + timedelta(hours=1),
+                limit=10,
+            )
+
+            assert len(candles) == 1
+            assert candles[0].open_time == previous_open
+            assert candles[0].close_time == current_open
+            assert candles[0].provider == "kraken"
+
+        finally:
+            await client.aclose()
+
+    asyncio.run(scenario())
+
+
 def test_kraken_provider_rejects_api_error_response():
     async def scenario():
         def handler(request):
@@ -329,3 +405,4 @@ def test_kraken_provider_rejects_invalid_candle_row():
             await client.aclose()
 
     asyncio.run(scenario())
+    
