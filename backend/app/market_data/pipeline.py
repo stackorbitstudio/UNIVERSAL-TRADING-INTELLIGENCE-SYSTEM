@@ -1,3 +1,4 @@
+
 """Orchestrate multi-exchange market-data collection."""
 
 import asyncio
@@ -40,6 +41,15 @@ class PipelineResult:
         return self.aggregated_price is not None
 
 
+@dataclass(frozen=True)
+class _TickerResult:
+    """Internal adapter for aggregation input."""
+
+    provider: str
+    ticker: MarketTickerData
+    quality: object
+
+
 class MarketDataPipeline:
     """Collect, validate, and aggregate exchange ticker data."""
 
@@ -80,15 +90,13 @@ class MarketDataPipeline:
                 "No market-data providers are registered."
             )
 
-        normalized_symbol = (
-            self.symbol_mapper.normalize_symbol(symbol)
-            if hasattr(self.symbol_mapper, "normalize_symbol")
-            else symbol.upper()
+        normalized_symbol = self.symbol_mapper.normalize_symbol(
+            symbol
         )
 
         successful: list[str] = []
         failed: dict[str, str] = {}
-        tickers = []
+        tickers: list[_TickerResult] = []
 
         async def fetch(
             name: str,
@@ -157,12 +165,4 @@ class MarketDataPipeline:
             failed_providers=failed,
             aggregated_price=aggregated_price,
         )
-
-
-@dataclass(frozen=True)
-class _TickerResult:
-    """Internal adapter for aggregation input."""
-
-    provider: str
-    ticker: MarketTickerData
-    quality: object
+        
