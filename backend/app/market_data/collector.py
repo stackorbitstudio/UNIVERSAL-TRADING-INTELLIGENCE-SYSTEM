@@ -1,3 +1,4 @@
+
 """Market-data collection service."""
 
 import asyncio
@@ -8,6 +9,7 @@ from app.market_data.providers.registry import (
     ProviderRegistry,
     provider_registry,
 )
+from app.market_data.providers.symbol_mapper import SymbolMapper
 from app.market_data.quality import (
     MarketDataQualityValidator,
     QualityResult,
@@ -46,18 +48,39 @@ class MarketDataCollector:
         self,
         registry: ProviderRegistry = provider_registry,
         validator: MarketDataQualityValidator | None = None,
+        symbol_mapper: SymbolMapper | None = None,
     ) -> None:
         self.registry = registry
         self.validator = (
             validator or MarketDataQualityValidator()
         )
+        self.symbol_mapper = symbol_mapper or SymbolMapper()
+
+    def _provider_symbol(
+        self,
+        provider_name: str,
+        symbol: str,
+    ) -> str:
+        """Return the symbol format required by a provider."""
+
+        name = provider_name.strip().lower()
+
+        if name in self.symbol_mapper.SUPPORTED_EXCHANGES:
+            mapped = self.symbol_mapper.map_symbol(
+                name,
+                symbol,
+            )
+            return mapped.exchange_symbol
+
+        # Preserve compatibility for custom and test providers.
+        return symbol
 
     async def collect_tickers(
         self,
         instrument_id: int,
         symbol: str,
     ) -> list[TickerCollectionResult]:
-        """Fetch and validate tickers from all registered providers."""
+        """Fetch and validate tickers from registered providers."""
 
         providers = self.registry.list_providers()
 
@@ -66,9 +89,14 @@ class MarketDataCollector:
             provider: object,
         ) -> TickerCollectionResult:
             try:
+                exchange_symbol = self._provider_symbol(
+                    name,
+                    symbol,
+                )
+
                 ticker = await provider.fetch_ticker(
                     instrument_id,
-                    symbol,
+                    exchange_symbol,
                 )
 
                 quality = self.validator.validate_ticker(ticker)
@@ -77,8 +105,10 @@ class MarketDataCollector:
                     provider=name,
                     ticker=ticker if quality.is_valid else None,
                     quality=quality,
-                    error=None if quality.is_valid else (
-                        "; ".join(quality.errors)
+                    error=(
+                        None
+                        if quality.is_valid
+                        else "; ".join(quality.errors)
                     ),
                 )
 
@@ -106,7 +136,7 @@ class MarketDataCollector:
         end_time: datetime,
         limit: int = 500,
     ) -> list[CandleCollectionResult]:
-        """Fetch and validate candles from all registered providers."""
+        """Fetch and validate candles from registered providers."""
 
         providers = self.registry.list_providers()
 
@@ -115,9 +145,14 @@ class MarketDataCollector:
             provider: object,
         ) -> CandleCollectionResult:
             try:
+                exchange_symbol = self._provider_symbol(
+                    name,
+                    symbol,
+                )
+
                 candles = await provider.fetch_candles(
                     instrument_id=instrument_id,
-                    symbol=symbol,
+                    symbol=exchange_symbol,
                     timeframe=timeframe,
                     start_time=start_time,
                     end_time=end_time,
@@ -128,10 +163,16 @@ class MarketDataCollector:
 
                 return CandleCollectionResult(
                     provider=name,
-                    candles=tuple(candles) if quality.is_valid else (),
+                    candles=(
+                        tuple(candles)
+                        if quality.is_valid
+                        else ()
+                    ),
                     quality=quality,
-                    error=None if quality.is_valid else (
-                        "; ".join(quality.errors)
+                    error=(
+                        None
+                        if quality.is_valid
+                        else "; ".join(quality.errors)
                     ),
                 )
 
@@ -148,4 +189,5 @@ class MarketDataCollector:
                 collect(name, provider)
                 for name, provider in providers.items()
             )
-  )
+        )
+        
