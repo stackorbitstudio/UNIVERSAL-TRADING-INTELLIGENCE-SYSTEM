@@ -1,4 +1,3 @@
-
 """Exchange-specific market symbol mapping."""
 
 from dataclasses import dataclass
@@ -19,7 +18,7 @@ class MarketSymbol:
 
 
 class SymbolMapper:
-    """Normalize market symbols and map them to exchange formats."""
+    """Normalize market symbols and map them to provider formats."""
 
     SEPARATORS = ("/", "-", "_")
 
@@ -31,6 +30,7 @@ class SymbolMapper:
         "binance",
         "coinbase",
         "kraken",
+        "twelvedata",
     }
 
     def __init__(
@@ -47,7 +47,7 @@ class SymbolMapper:
 
     @staticmethod
     def _parse_symbol(symbol: str) -> tuple[str, str]:
-        """Parse explicitly separated symbols such as BTC/USDT."""
+        """Parse symbols such as BTC/USDT or EUR/USD."""
 
         if not isinstance(symbol, str):
             raise ValueError("Symbol must be a string.")
@@ -100,7 +100,7 @@ class SymbolMapper:
         exchange: str,
         symbol: str,
     ) -> MarketSymbol:
-        """Map a normalized symbol to an exchange-specific symbol."""
+        """Map a normalized symbol to a provider-specific format."""
 
         if not isinstance(exchange, str):
             raise ValueError("Exchange must be a string.")
@@ -117,16 +117,25 @@ class SymbolMapper:
 
         if normalized in custom:
             exchange_symbol = custom[normalized]
+
         elif exchange_name == "coinbase":
             exchange_symbol = f"{base}-{quote}"
+
         elif exchange_name == "kraken":
             mapped_base = self.KRAKEN_ALIASES.get(base, base)
             mapped_quote = self.KRAKEN_ALIASES.get(quote, quote)
             exchange_symbol = f"{mapped_base}{mapped_quote}"
+
+        elif exchange_name == "twelvedata":
+            exchange_symbol = f"{base}/{quote}"
+
         else:
             exchange_symbol = f"{base}{quote}"
 
-        if not exchange_symbol or not exchange_symbol.strip():
+        if (
+            not isinstance(exchange_symbol, str)
+            or not exchange_symbol.strip()
+        ):
             raise ValueError(
                 "Mapped exchange symbol cannot be empty."
             )
@@ -136,4 +145,3 @@ class SymbolMapper:
             quote_asset=quote,
             exchange_symbol=exchange_symbol,
         )
-        
