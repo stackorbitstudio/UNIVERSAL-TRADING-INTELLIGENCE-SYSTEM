@@ -1,15 +1,52 @@
 from datetime import datetime, timezone
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+
+from app.core.config import settings
 from app.core.database import engine
 from app.core.redis import redis_client
-from app.core.config import settings
+
 
 router = APIRouter()
 
-@router.get("/health")
-async def health_check():
+
+def build_health_response(
+    status: str,
+    database_status: str | None = None,
+    redis_status: str | None = None,
+) -> dict:
+    """Build a consistent health response."""
+    response = {
+        "status": status,
+        "service": "UTIS API",
+        "version": "0.1.0",
+        "environment": settings.environment,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+    if database_status is not None and redis_status is not None:
+        response["components"] = {
+            "database": database_status,
+            "redis": redis_status,
+        }
+
+    return response
+
+
+@router.get("/live", tags=["Health"])
+async def liveness_check():
+    """
+    Confirm that the API process is running.
+
+    This endpoint intentionally does not check external services.
+    """
+    return build_health_response("alive")
+
+
+async def check_dependencies():
+    """Check PostgreSQL and Redis independently."""
     database_status = "healthy"
     redis_status = "healthy"
 
@@ -24,18 +61,39 @@ async def health_check():
     except Exception:
         redis_status = "unavailable"
 
-    overall_status = "healthy" if database_status == "healthy" and redis_status == "healthy" else "degraded"
+    return database_status, redis_status
 
-    response = {
-        "status": overall_status,
-        "service": "UTIS API",
-        "version": "0.1.0",
-        "environment": settings.environment,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "components": {
-            "database": database_status,
-            "redis": redis_status,
-        },
-    }
-    status_code = 200 if overall_status == "healthy" else 503
-    return JSONResponse(content=response, status_code=status_code)
+
+@router.get("/ready", tags=["Health"])
+async def readiness_check():
+    """
+    Confirm that required infrastructure is available.
+    """
+    database_status, redis_status = await check_dependencies()
+
+    is_ready = (
+        database_status == "healthy"
+        and redis_status == "healthy"
+    )
+
+    response = build_health_response(
+        "healthy" if is_ready else "degraded",
+        database_status,
+        redis_status,
+    )
+
+    return JSONResponse(
+        content=response,
+        status_code=200 if is_ready else 503,
+    )
+
+
+@router.get("/health", tags=["Health"])
+async def health_check():
+    """
+    Backward-compatible health endpoint.
+
+    Existing monitoring and Docker health checks can continue
+    using this endpoint.
+    """
+    return await readiness_check()
