@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -105,85 +104,121 @@ describe("UTIS market data tests", () => {
     });
   });
 
-  describe("LiveSignals market data", () => {
+  describe("LiveSignals backend integration", () => {
     const source = readFrontendFile(
       "app/components/LiveSignals.tsx"
     );
 
-    it("uses Binance historical candle data", () => {
+    it("uses the shared UTIS API client", () => {
       expect(source).toContain(
-        "https://api.binance.com/api/v3/klines"
+        'import { apiRequest, ApiError } from "../../lib/api"'
       );
-
-      expect(source).toContain("interval=4h");
-      expect(source).toContain("limit=301");
+      expect(source).toContain("apiRequest<LiveSignalResponse>");
     });
 
-    it("requests data for the configured cryptocurrency pairs", () => {
+    it("requests live signals from the UTIS backend endpoint", () => {
+      expect(source).toContain('"/signals/live?${query.toString()}"');
+      expect(source).toContain("symbol");
+      expect(source).toContain("timeframe: TIMEFRAME");
+      expect(source).toContain('limit: "200"');
+      expect(source).toContain('const TIMEFRAME = "4h"');
+    });
+
+    it("uses the configured cryptocurrency pairs", () => {
       expect(source).toContain(
         'const SYMBOLS = ["BTCUSDT", "ETHUSDT"]'
       );
     });
 
-    it("does not process a candle before its close time", () => {
-      expect(source).toContain("closeTime < now");
-      expect(source).toContain("Number(item[6])");
-    });
-
-    it("validates candle prices before analysis", () => {
-      expect(source).toContain("function validateCandle");
-      expect(source).toContain("Number.isFinite(candle.time)");
-      expect(source).toContain("Number.isFinite(candle.open)");
-      expect(source).toContain("Number.isFinite(candle.high)");
-      expect(source).toContain("Number.isFinite(candle.low)");
-      expect(source).toContain("Number.isFinite(candle.close)");
-      expect(source).toContain("candle.high >= Math.max");
-      expect(source).toContain("candle.low <= Math.min");
-    });
-
-    it("requires at least 52 valid closed candles", () => {
-      expect(source).toContain("candles.length < 52");
-      expect(source).toContain("Not enough valid closed candles");
-    });
-
-    it("rejects outdated market data", () => {
-      expect(source).toContain(
-        "const MAX_DATA_AGE = 5 * 60 * 60 * 1000"
+    it("does not fetch Binance candles directly in the browser", () => {
+      expect(source).not.toContain(
+        "https://api.binance.com/api/v3/klines"
       );
-
-      expect(source).toContain("now - closedAt > MAX_DATA_AGE");
-      expect(source).toContain("Market data is outdated");
+      expect(source).not.toContain("/api/v3/klines");
+      expect(source).not.toContain("fetch(url");
     });
 
-    it("handles unsuccessful provider responses", () => {
-      expect(source).toContain("if (!response.ok)");
-      expect(source).toContain("Invalid market data response");
+    it("does not run the frontend strategy evaluator for live signals", () => {
+      expect(source).not.toContain(
+        'from "../../lib/strategy"'
+      );
+      expect(source).not.toContain("evaluate(candles)");
     });
 
-    it("supports request cancellation", () => {
+    it("validates the UTIS backend response structure", () => {
+      expect(source).toContain("!response");
+      expect(source).toContain('typeof response !== "object"');
+      expect(source).toContain("!Array.isArray(response.signals)");
+      expect(source).toContain("Invalid UTIS live-signal response.");
+    });
+
+    it("uses the backend signal response fields", () => {
+      expect(source).toContain("strategy_id: string");
+      expect(source).toContain("direction: SignalDirection");
+      expect(source).toContain("stop_loss: string | null");
+      expect(source).toContain("take_profit: string | null");
+      expect(source).toContain("actionable_signal_count: number");
+      expect(source).toContain("evaluated_strategy_count: number");
+    });
+
+    it("displays backend-generated strategy results", () => {
+      expect(source).toContain("row.response.signals.map");
+      expect(source).toContain("signal.strategy_id");
+      expect(source).toContain("signal.direction");
+      expect(source).toContain("signal.reason");
+      expect(source).toContain("signal.confidence");
+      expect(source).toContain("signal.entry");
+      expect(source).toContain("signal.stop_loss");
+      expect(source).toContain("signal.take_profit");
+    });
+
+    it("shows an explicit no-signal state without inventing signals", () => {
+      expect(source).toContain("No UTIS Signal Yet");
+      expect(source).toContain("row.response.signals.length > 0");
+      expect(source).toContain(
+        "UTIS will not invent or"
+      );
+      expect(source).toContain(
+        "substitute an external trading recommendation."
+      );
+    });
+
+    it("handles backend provider and instrument errors", () => {
+      expect(source).toContain("error.status === 404");
+      expect(source).toContain("error.status === 503");
+      expect(source).toContain("error.status === 502");
+      expect(source).toContain("error.status === 408");
+      expect(source).toContain("new ApiError");
+    });
+
+    it("supports request cancellation and timeout handling", () => {
       expect(source).toContain("AbortController");
       expect(source).toContain("requestRef.current?.abort()");
       expect(source).toContain("controller.signal");
+      expect(source).toContain("timeoutMs: REQUEST_TIMEOUT");
+      expect(source).toContain("const REQUEST_TIMEOUT = 30_000");
     });
 
-    it("refreshes signal data every 60 seconds", () => {
+    it("refreshes backend signal data every 60 seconds", () => {
       expect(source).toContain(
         "const REFRESH_INTERVAL = 60_000"
       );
-
       expect(source).toContain("window.clearInterval(timer)");
     });
 
     it("does not implement automatic trade execution", () => {
-      const normalizedSource = source.replace(/\s+/g, " ");
-
-      expect(normalizedSource).toContain(
-        "SELL indicates a strategy direction, not an executed trade."
-      );
-
       expect(source).not.toContain("/api/v3/order");
       expect(source).not.toContain("createOrder(");
       expect(source).not.toContain("executeTrade(");
+      expect(source).toContain(
+        "UTIS does not execute real-money trades."
+      );
+    });
+
+    it("does not consume external trading signal recommendations", () => {
+      expect(source).not.toContain("binance.com/api/v3/");
+      expect(source).not.toContain("tradingview.com");
+      expect(source).not.toContain("third-party signal");
     });
   });
 
@@ -281,4 +316,3 @@ describe("UTIS market data tests", () => {
     });
   });
 });
-       
