@@ -1,4 +1,3 @@
-
 """Default market-data provider setup."""
 
 from app.market_data.providers.binance import BinanceProvider
@@ -12,6 +11,8 @@ from app.market_data.providers.registry import (
     provider_registry,
 )
 from app.market_data.providers.settings import MarketDataSettings
+from app.market_data.providers.twelvedata import TwelveDataProvider
+from app.market_data.providers.twelvedata_config import TwelveDataConfig
 
 
 def register_default_providers(
@@ -41,6 +42,12 @@ def register_default_providers(
             KrakenProvider,
             KrakenConfig,
         ),
+        (
+            active_settings.enable_twelvedata,
+            "twelvedata",
+            TwelveDataProvider,
+            TwelveDataConfig,
+        ),
     )
 
     for enabled, provider_name, provider_class, config_class in (
@@ -53,4 +60,3 @@ def register_default_providers(
         registry.register(provider)
 
     return registry
-    
