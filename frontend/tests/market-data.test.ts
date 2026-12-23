@@ -117,7 +117,7 @@ describe("UTIS market data tests", () => {
     });
 
     it("requests live signals from the UTIS backend endpoint", () => {
-      expect(source).toContain('"/signals/live?${query.toString()}"');
+      expect(source).toContain("/signals/live?${query.toString()}");
       expect(source).toContain("symbol");
       expect(source).toContain("timeframe: TIMEFRAME");
       expect(source).toContain('limit: "200"');
@@ -175,9 +175,7 @@ describe("UTIS market data tests", () => {
     it("shows an explicit no-signal state without inventing signals", () => {
       expect(source).toContain("No UTIS Signal Yet");
       expect(source).toContain("row.response.signals.length > 0");
-      expect(source).toContain(
-        "UTIS will not invent or"
-      );
+      expect(source).toContain("UTIS will not invent or");
       expect(source).toContain(
         "substitute an external trading recommendation."
       );
@@ -188,7 +186,7 @@ describe("UTIS market data tests", () => {
       expect(source).toContain("error.status === 503");
       expect(source).toContain("error.status === 502");
       expect(source).toContain("error.status === 408");
-      expect(source).toContain("new ApiError");
+      expect(source).toContain("error instanceof ApiError");
     });
 
     it("supports request cancellation and timeout handling", () => {
