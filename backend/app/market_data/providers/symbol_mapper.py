@@ -22,6 +22,41 @@ class SymbolMapper:
 
     SEPARATORS = ("/", "-", "_")
 
+    # Longest suffixes are checked first to avoid partial matches.
+    # This supports common crypto and fiat quote assets.
+    COMPACT_QUOTE_ASSETS = (
+        "USDT",
+        "USDC",
+        "BUSD",
+        "TUSD",
+        "FDUSD",
+        "USDP",
+        "DAI",
+        "BTC",
+        "ETH",
+        "BNB",
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY",
+        "AUD",
+        "CAD",
+        "CHF",
+        "NZD",
+        "HKD",
+        "SGD",
+        "CNY",
+        "CNH",
+        "INR",
+        "KRW",
+        "TRY",
+        "BRL",
+        "MXN",
+        "ZAR",
+        "XAU",
+        "XAG",
+    )
+
     KRAKEN_ALIASES = {
         "BTC": "XBT",
     }
@@ -45,9 +80,9 @@ class SymbolMapper:
             for exchange, mappings in (custom_mappings or {}).items()
         }
 
-    @staticmethod
-    def _parse_symbol(symbol: str) -> tuple[str, str]:
-        """Parse symbols such as BTC/USDT or EUR/USD."""
+    @classmethod
+    def _parse_symbol(cls, symbol: str) -> tuple[str, str]:
+        """Parse separated or recognized compact BASEQUOTE symbols."""
 
         if not isinstance(symbol, str):
             raise ValueError("Symbol must be a string.")
@@ -59,26 +94,61 @@ class SymbolMapper:
 
         separators_found = [
             separator
-            for separator in SymbolMapper.SEPARATORS
+            for separator in cls.SEPARATORS
             if separator in value
         ]
 
-        if len(separators_found) != 1:
+        if len(separators_found) > 1:
             raise ValueError(
                 "Use exactly one quote separator, "
                 "for example BTC/USDT."
             )
 
-        separator = separators_found[0]
-        parts = value.split(separator)
+        if separators_found:
+            separator = separators_found[0]
+            parts = value.split(separator)
 
-        if len(parts) != 2 or not all(parts):
-            raise ValueError("Invalid market symbol.")
+            if len(parts) != 2 or not all(parts):
+                raise ValueError("Invalid market symbol.")
 
-        base, quote = parts
+            base, quote = parts
+
+        else:
+            # Compact symbols are accepted only when a known quote
+            # asset suffix can be identified unambiguously.
+            matches = [
+                quote
+                for quote in cls.COMPACT_QUOTE_ASSETS
+                if value.endswith(quote)
+                and len(value) > len(quote)
+            ]
+
+            if not matches:
+                raise ValueError(
+                    "Unknown compact symbol. "
+                    "Use BASE/QUOTE format, for example EUR/USD."
+                )
+
+            longest_length = max(map(len, matches))
+            longest_matches = [
+                quote
+                for quote in matches
+                if len(quote) == longest_length
+            ]
+
+            if len(longest_matches) != 1:
+                raise ValueError(
+                    "Ambiguous compact symbol. "
+                    "Use BASE/QUOTE format."
+                )
+
+            quote = longest_matches[0]
+            base = value[:-len(quote)]
 
         if base == quote:
-            raise ValueError("Base and quote assets must differ.")
+            raise ValueError(
+                "Base and quote assets must differ."
+            )
 
         if any(
             not asset.replace(".", "").isalnum()
@@ -88,11 +158,11 @@ class SymbolMapper:
 
         return base, quote
 
-    @staticmethod
-    def normalize_symbol(symbol: str) -> str:
+    @classmethod
+    def normalize_symbol(cls, symbol: str) -> str:
         """Return a canonical BASE/QUOTE market symbol."""
 
-        base, quote = SymbolMapper._parse_symbol(symbol)
+        base, quote = cls._parse_symbol(symbol)
         return f"{base}/{quote}"
 
     def map_symbol(
