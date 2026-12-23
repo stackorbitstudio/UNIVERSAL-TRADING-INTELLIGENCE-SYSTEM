@@ -4,7 +4,7 @@ A Multi-Market Trading Intelligence and Analysis Platform
 
 UTIS is a cloud-oriented trading intelligence and market-analysis platform designed for cryptocurrency and Forex markets.
 
-Its purpose is to collect and validate market data, analyze market conditions, evaluate trading strategies, apply risk controls, and generate structured informational trading signals.
+Its purpose is to collect and validate market data, analyze market conditions, evaluate UTIS strategies, assess risk, and generate structured informational trading signals.
 
 «Important: UTIS is a signal-only platform. It does not automatically execute real-money trades or place orders through exchanges or brokers.»
 
@@ -12,36 +12,38 @@ Its purpose is to collect and validate market data, analyze market conditions, e
 
 1. Project Vision
 
-The goal of UTIS is to develop a professional-grade trading intelligence platform that supports:
+UTIS aims to provide a professional-grade trading intelligence platform with:
 
 - Cryptocurrency and Forex market analysis.
 - Live and historical market-data collection.
 - Technical indicators and quantitative analysis.
 - Multiple independent trading strategies.
-- BUY, SELL, WAIT, and NO TRADE signals.
+- BUY, SELL, WAIT, and NO TRADE decisions.
 - Risk assessment and signal validation.
 - Historical backtesting and performance analysis.
 - Signal history and lifecycle tracking.
 - A responsive public dashboard.
 
-UTIS is designed for research, analysis, and informed decision-making. It does not guarantee profitable trading results.
-
----
+UTIS supports research and informed decision-making. It does not guarantee profitable trading results.
 
 2. Supported Markets
 
 Cryptocurrency
 
-The platform is designed to support:
+The platform includes development for:
 
-- Live market prices.
-- Trading volume and market statistics.
+- Live market prices and ticker data.
 - Historical OHLCV candles.
-- Technical analysis.
+- Trading volume and market statistics.
+- Technical analysis and indicators.
 - Market screening.
-- Trading signals.
+- UTIS-generated trading signals.
 
-Current limitation: The frontend currently displays a limited hard-coded list of five crypto pairs rather than discovering the complete exchange instrument list. The current experimental signal page evaluates BTC/USDT and ETH/USDT only.
+Current limitations:
+
+- The frontend still has a limited hard-coded list of crypto pairs.
+- Full exchange instrument discovery remains pending.
+- End-to-end live signal integration requires further verification.
 
 Forex
 
@@ -54,13 +56,30 @@ The platform is designed to support:
 - Market indicators.
 - Informational trading signals.
 
-Current limitation: Forex provider integration is incomplete and reliable live Forex candle data is not yet available end-to-end. The existing frontend data integration requires correction and provider verification. A complete backend Forex provider workflow is still required.
+Current limitation: Reliable live Forex OHLCV provider integration is incomplete. Forex must not be described as fully operational until its provider, data format, refresh policy, and backend integration have been verified.
 
-Forex must not be described as live or fully operational until its provider, data format, refresh policy, and backend integration have been verified.
+3. Signal Architecture
 
----
+UTIS uses its own strategy engine to evaluate market data.
 
-3. Signal Types
+Locked LiveSignals Architecture
+
+1. Binance provides raw cryptocurrency market data only: prices, OHLCV candles, and volume.
+2. UTIS analysis components calculate trend, momentum, RSI, ATR, and market structure information.
+3. UTIS "StrategyEngine" evaluates registered strategies.
+4. UTIS generates BUY, SELL, WAIT, or NO TRADE decisions.
+5. Entry, Stop Loss, Take Profit, confidence, and risk/reward are determined by UTIS components where supported.
+
+Strict provider restriction:
+
+- Binance trading signals and recommendations must never be consumed.
+- Third-party signal recommendations must never be presented as UTIS signals.
+- Binance is a raw market-data source, not the signal decision engine.
+- No valid UTIS result means the platform must show No UTIS Signal Yet.
+- Signals must never be fabricated.
+- Real-money order execution is outside the platform's approved scope.
+
+Signal Types
 
 Signal| Meaning
 BUY| Potential bullish opportunity
@@ -70,26 +89,23 @@ NO TRADE| No valid opportunity under current rules
 
 Signals are analytical outputs, not guaranteed trading instructions or executed orders.
 
-Current Signal Display
+Backend Signal Endpoints
 
-Signals are presented in two locations:
+Endpoint| Purpose
+"GET /api/v1/signals/strategies"| Lists registered UTIS strategies
+"GET /api/v1/signals/generate"| Evaluates supplied OHLCV data using UTIS strategies
+"GET /api/v1/signals/live"| Collects Binance raw crypto candles and evaluates them through UTIS
 
-1. Dashboard: Signal Intelligence section.
-2. Trading Signals: Dedicated "/signals" page.
+The live endpoint:
 
-The current experimental frontend signal implementation:
+- Supports registered active Binance crypto instruments.
+- Uses the application-managed Binance provider.
+- Restricts collection to Binance raw market data.
+- Excludes incomplete candles from analysis.
+- Uses the existing UTIS StrategyEngine.
+- Returns an explicit no-signal response when valid results are unavailable.
 
-- Fetches Binance 4-hour candles.
-- Evaluates BTC/USDT and ETH/USDT.
-- Refreshes market requests periodically.
-- Displays signal direction and strategy explanation.
-- Displays entry price, stop-loss, and take-profit where available.
-- Displays risk/reward information where valid.
-- Shows the last closed candle timestamp.
-
-Remaining work: Full crypto market signal coverage, Forex signals, backend signal delivery, and persistent signal history.
-
----
+The Forex live-signal workflow remains a separate integration task.
 
 4. Core Capabilities
 
@@ -102,18 +118,16 @@ Development includes:
 - Historical candle collection.
 - OHLCV normalization.
 - Data validation.
-- Missing candle detection.
-- Duplicate data checks.
-- Historical data handling.
-- Provider health monitoring.
+- Missing and duplicate candle checks.
+- Provider health handling.
 - Rate-limit handling.
 - Caching and dataset preparation.
 
-Remaining work: Complete provider registration, Forex integration, full exchange instrument discovery, and end-to-end data verification.
+Remaining work includes complete provider registration, Forex integration, full instrument discovery, and end-to-end data verification.
 
 4.2 Analysis Infrastructure
 
-The repository contains a broad analysis and indicator codebase, including:
+The repository contains analysis and indicator modules covering:
 
 - Moving averages.
 - Trend indicators.
@@ -130,7 +144,7 @@ The repository contains a broad analysis and indicator codebase, including:
 - Statistical return analysis.
 - Drawdown and risk statistics.
 
-The existence of indicator modules does not independently prove that every formula, edge case, or live-data integration has been validated.
+The existence of an indicator module does not independently prove that every formula, edge case, or live-data integration has been validated.
 
 4.3 Strategy Library
 
@@ -145,7 +159,7 @@ Eight strategy families are represented:
 7. Volume Analysis
 8. Quantitative Strategies
 
-Strategy logic and performance require further historical, out-of-sample, and market-specific validation.
+All strategy outputs must originate from UTIS strategy logic. Strategy performance requires historical, out-of-sample, and market-specific validation.
 
 4.4 Intelligence and Risk Management
 
@@ -164,7 +178,7 @@ Development components cover:
 - Liquidity and transaction-cost assessment.
 - Signal expiry and invalidation.
 
-Full integration with live market data, portfolio information, and persistent approval/audit workflows remains necessary.
+Full integration with live market data, portfolio information, and persistent audit workflows remains necessary.
 
 4.5 Backtesting and Signal Management
 
@@ -181,11 +195,9 @@ Development includes:
 
 The frontend Backtesting Lab and reporting pages still require verified backend and historical-data integration. Performance figures must never be fabricated.
 
----
-
 5. Public Website — 12 Pages
 
-The confirmed UTIS website plan contains these 12 pages:
+The confirmed public website plan contains:
 
 1. Dashboard — Market Overview and Intelligence
 2. Markets — Crypto and Forex Markets
@@ -200,11 +212,9 @@ The confirmed UTIS website plan contains these 12 pages:
 11. Performance Reports — Metrics and Comparisons
 12. Risk Analytics — Exposure and Risk Analysis
 
-The 12 frontend routes are present in the repository. Some controls and sections remain previews or placeholders until their backend data services are integrated.
+The repository contains the planned frontend routes. Some controls and sections remain previews or placeholders until their backend data services are integrated.
 
-The interface must clearly distinguish verified live information from unavailable, experimental, or illustrative information.
-
----
+The interface must distinguish verified live information from unavailable, experimental, or illustrative information.
 
 6. System Architecture
 
@@ -229,9 +239,7 @@ The backend is intended to provide market data, analysis, strategy evaluation, r
 
 PostgreSQL is the primary relational database. Redis supports caching and application services.
 
----
-
-7. Development Roadmap
+7. Eight-Phase Development Roadmap
 
 UTIS follows the locked eight-phase development roadmap:
 
@@ -244,9 +252,9 @@ UTIS follows the locked eight-phase development roadmap:
 7. Public Dashboard
 8. Testing and Production Readiness
 
-Completing a phase's planned files does not automatically mean that all its features are integrated or production-ready.
+The planned implementation files for all eight phases have been developed. Phase 8 contains a locked 24-file implementation sequence.
 
----
+Completing planned files or passing CI does not automatically mean every feature is fully integrated or production-ready.
 
 8. Current Project Status
 
@@ -256,68 +264,56 @@ Implemented Work
 
 - Eight-phase project structure.
 - Backend foundation and database models.
-- Crypto market-data provider modules.
+- Cryptocurrency market-data provider modules.
 - Large analysis and indicator module collection.
 - Eight strategy families.
 - Risk-management and decision-support components.
 - Backtesting and signal-management components.
 - Twelve planned frontend routes.
-- Phase 8 locked 24-file implementation sequence.
-- Frontend Tailwind and PostCSS configuration.
+- Phase 8 24-file implementation sequence.
+- Frontend build and configuration.
 - GitHub Actions testing and deployment workflows.
+- Backend "/signals/strategies" endpoint.
+- Backend "/signals/generate" endpoint.
+- Backend "/signals/live" endpoint using Binance raw candles and UTIS StrategyEngine.
+
+Latest GitHub Verification
+
+Latest verified commit:
+
+"1c94dc43c14a8f5f836f7fef7d9533c40c43aa80"
+
+Commit message: "Update signals.py"
+
+Latest verified GitHub Actions results:
+
+Workflow| Result
+UTIS Foundation Checks| Success
+UTIS Phase 8 Tests| Success
+UTIS Model Validation| Success
+UTIS Schema Consistency Test| Success
+Deploy UTIS Website| Success
+
+Latest verified result: 5/5 workflows successful.
+
+These results verify the configured automated checks for that commit. They do not independently prove production deployment, live provider reliability, trading profitability, or complete feature integration.
 
 Known Limitations
 
 Area| Current Status
-Crypto market coverage| Five hard-coded frontend pairs; full market discovery required
+Crypto market coverage| Limited hard-coded frontend pairs; full discovery pending
 Forex data| Provider integration incomplete
-Backend provider registration| Not all provider modules are registered in the default workflow
-Live market integration| End-to-end verification required
-Crypto signals| Experimental coverage limited to BTC/USDT and ETH/USDT
+Live market integration| End-to-end verification pending
+Frontend LiveSignals| Backend integration and removal of independent frontend signal calculation pending
+Crypto signals| Backend live endpoint implemented; broader live verification pending
 Forex signals| Not yet available as a verified integrated service
-Signal history| Persistent backend archive integration required
-Technical analysis| Full calculation and live-data validation required
-Backtesting| Backend and historical-data integration required
-Performance reports| Real calculations and report data integration required
-Risk analytics| Live portfolio and risk-data integration required
-Production operations| Security, monitoring, backups, and recovery verification required
+Signal history| Persistent backend archive integration pending
+Technical analysis| Full calculation and live-data validation pending
+Backtesting| Backend and historical-data integration pending
+Performance reports| Real calculations and report integration pending
+Risk analytics| Live portfolio and risk-data integration pending
+Production operations| Security, monitoring, backups, and recovery verification pending
 Vercel deployment| Production configuration and verification pending
-
-Phase 8 — Testing and Production Readiness
-
-The locked Phase 8 sequence contains 24 files covering:
-
-- Backend indicator tests.
-- Market-data tests.
-- Strategy and decision-engine tests.
-- API and security tests.
-- Production-safety tests.
-- Backtesting and signal-management tests.
-- Backend integration and data-integrity tests.
-- Frontend smoke and market-data tests.
-- Testing and deployment workflows.
-- Configuration and release documentation.
-
-Previously verified GitHub Actions runs were successful. Always inspect the latest workflow runs after new commits; historical green checks do not guarantee current success.
-
-Release Status
-
-- Phase 8 implementation: Completed.
-- Complete master source-code audit: Pending.
-- Production security verification: Pending.
-- Live market-data verification: Pending.
-- Infrastructure and recovery verification: Pending.
-- Formal production approval: Not granted.
-
-Current Release Decision: NOT APPROVED.
-
-See:
-
-- "PHASE_8_README.md"
-- "PRODUCTION_CHECKLIST.md"
-- "RELEASE_READINESS.md"
-
----
 
 9. Repository Structure
 
@@ -344,14 +340,16 @@ UNIVERSAL-TRADING-INTELLIGENCE-SYSTEM/
 ├── PHASE_1_README.md
 ├── PHASE_2_README.md
 ├── PHASE_3_README.md
+├── PHASE_4_README.md
+├── PHASE_5_README.md
+├── PHASE_6_README.md
+├── PHASE_7_README.md
 ├── PHASE_8_README.md
 ├── PRODUCTION_CHECKLIST.md
 ├── RELEASE_READINESS.md
 └── README.md
 
 This is a high-level overview, not an exhaustive file listing.
-
----
 
 10. Local Development
 
@@ -386,8 +384,6 @@ npm run build
 
 Use the checked-in project configuration as the source of truth for dependencies and commands.
 
----
-
 11. Configuration and Security
 
 Security is a critical requirement.
@@ -406,8 +402,6 @@ Security is a critical requirement.
 - Maintain backups and recovery procedures.
 
 These requirements must be verified against the actual implementation before production approval.
-
----
 
 12. Production Readiness Checklist
 
@@ -430,7 +424,23 @@ Before production approval, complete:
 
 The authoritative release decision is maintained in "RELEASE_READINESS.md".
 
----
+Release Status
+
+- Phase 8 planned implementation: Completed.
+- Latest configured GitHub Actions: 5/5 successful.
+- Complete source-code audit: Pending.
+- Production security verification: Pending.
+- Live market-data verification: Pending.
+- Infrastructure and recovery verification: Pending.
+- Formal production approval: Not granted.
+
+Current Release Decision: NOT APPROVED.
+
+See:
+
+- "PHASE_8_README.md"
+- "PRODUCTION_CHECKLIST.md"
+- "RELEASE_READINESS.md"
 
 13. Trading Risk Disclaimer
 
@@ -445,15 +455,13 @@ UTIS is a market-analysis and informational trading-signal software project.
 
 UTIS does not guarantee profits and does not execute automatic real-money trades.
 
----
-
 14. Project Links
 
-GitHub Repository:
+GitHub Repository
 
 https://github.com/stackorbitstudio/UNIVERSAL-TRADING-INTELLIGENCE-SYSTEM
 
-Public Website:
+Public Website
 
 https://stackorbitstudio.github.io/UNIVERSAL-TRADING-INTELLIGENCE-SYSTEM/
 
