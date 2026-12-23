@@ -46,11 +46,16 @@ class MarketDataQualityValidator:
 
     @staticmethod
     def _positive(
-        value: Decimal,
+        value: Decimal | None,
         field_name: str,
         errors: list[str],
         allow_zero: bool = False,
     ) -> None:
+        """Validate a numeric value when it is available."""
+
+        if value is None:
+            return
+
         if not value.is_finite():
             errors.append(f"{field_name} must be finite.")
         elif allow_zero and value < 0:
@@ -63,7 +68,7 @@ class MarketDataQualityValidator:
         ticker: MarketTickerData,
         now: datetime | None = None,
     ) -> QualityResult:
-        """Validate ticker prices, volume, and observation time."""
+        """Validate ticker prices, optional quotes, volume, and time."""
 
         errors: list[str] = []
         warnings: list[str] = []
@@ -71,7 +76,9 @@ class MarketDataQualityValidator:
         current_time = now or datetime.now(timezone.utc)
 
         if current_time.tzinfo is None:
-            raise ValueError("Current time must be timezone-aware.")
+            raise ValueError(
+                "Current time must be timezone-aware."
+            )
 
         observed_at = ticker.observed_at
 
@@ -115,27 +122,23 @@ class MarketDataQualityValidator:
             allow_zero=True,
         )
 
-        if (
-            ticker.bid_price.is_finite()
-            and ticker.ask_price.is_finite()
-            and ticker.bid_price > ticker.ask_price
-        ):
-            errors.append("Bid price cannot exceed ask price.")
+        bid = ticker.bid_price
+        ask = ticker.ask_price
+        last = ticker.last_price
 
-        if (
-            ticker.last_price.is_finite()
-            and ticker.bid_price.is_finite()
-            and ticker.ask_price.is_finite()
-            and ticker.bid_price <= ticker.ask_price
-            and not (
-                ticker.bid_price
-                <= ticker.last_price
-                <= ticker.ask_price
-            )
-        ):
-            warnings.append(
-                "Last price is outside the bid-ask spread."
-            )
+        valid_bid = bid is not None and bid.is_finite()
+        valid_ask = ask is not None and ask.is_finite()
+        valid_last = last.is_finite()
+
+        if valid_bid and valid_ask:
+            if bid > ask:
+                errors.append(
+                    "Bid price cannot exceed ask price."
+                )
+            elif valid_last and not bid <= last <= ask:
+                warnings.append(
+                    "Last price is outside the bid-ask spread."
+                )
 
         return QualityResult(
             is_valid=not errors,
@@ -249,4 +252,4 @@ class MarketDataQualityValidator:
             is_valid=not errors,
             errors=tuple(errors),
             warnings=tuple(warnings),
-  )
+        )
