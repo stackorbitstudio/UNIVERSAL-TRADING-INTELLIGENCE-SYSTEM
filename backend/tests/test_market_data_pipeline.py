@@ -1,4 +1,3 @@
-
 """Integration tests for the UTIS market-data pipeline."""
 
 import asyncio
@@ -96,7 +95,41 @@ def test_pipeline_accepts_slash_separated_symbol():
     asyncio.run(scenario())
 
 
-def test_pipeline_rejects_symbol_without_explicit_separator():
+def test_pipeline_accepts_compact_crypto_symbol():
+    async def scenario():
+        registry = ProviderRegistry()
+        provider = RecordingProvider("binance")
+        registry.register(provider)
+
+        pipeline = MarketDataPipeline(registry=registry)
+
+        result = await pipeline.collect(1, "BTCUSDT")
+
+        assert result.symbol == "BTC/USDT"
+        assert provider.requested_symbols == ["BTCUSDT"]
+        assert result.is_successful is True
+
+    asyncio.run(scenario())
+
+
+def test_pipeline_accepts_compact_forex_symbol_for_twelvedata():
+    async def scenario():
+        registry = ProviderRegistry()
+        provider = RecordingProvider("twelvedata")
+        registry.register(provider)
+
+        pipeline = MarketDataPipeline(registry=registry)
+
+        result = await pipeline.collect(1, "EURUSD")
+
+        assert result.symbol == "EUR/USD"
+        assert provider.requested_symbols == ["EUR/USD"]
+        assert result.is_successful is True
+
+    asyncio.run(scenario())
+
+
+def test_pipeline_rejects_unknown_compact_symbol_before_provider_calls():
     async def scenario():
         registry = ProviderRegistry()
         provider = RecordingProvider("binance")
@@ -105,7 +138,7 @@ def test_pipeline_rejects_symbol_without_explicit_separator():
         pipeline = MarketDataPipeline(registry=registry)
 
         with pytest.raises(ValueError):
-            await pipeline.collect(1, "BTCUSDT")
+            await pipeline.collect(1, "INVALIDPAIR")
 
         assert provider.requested_symbols == []
 
@@ -169,4 +202,3 @@ def test_pipeline_records_provider_failure_without_crashing():
         )
 
     asyncio.run(scenario())
-    
