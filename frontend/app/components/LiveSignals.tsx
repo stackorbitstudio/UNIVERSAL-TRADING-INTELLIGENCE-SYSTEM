@@ -2,129 +2,186 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Candle, Signal, evaluate } from "../../lib/strategy";
+import { apiRequest, ApiError } from "../../lib/api";
 
 const SYMBOLS = ["BTCUSDT", "ETHUSDT"];
+const TIMEFRAME = "4h";
 const REFRESH_INTERVAL = 60_000;
-const MAX_DATA_AGE = 5 * 60 * 60 * 1000;
+const REQUEST_TIMEOUT = 30_000;
 
-type Row = {
+type SignalDirection = "BUY" | "SELL" | "WAIT" | "NO_TRADE";
+
+interface UTISSignal {
+  strategy_id: string;
   symbol: string;
-  signal?: Signal;
-  closedAt?: number;
+  market: string;
+  timeframe: string;
+  direction: SignalDirection;
+  reason: string;
+  confidence: string;
+  entry: string | null;
+  stop_loss: string | null;
+  take_profit: string | null;
+  metadata?: Record<string, unknown>;
+}
+
+interface LiveSignalResponse {
+  status: string;
+  message: string;
+  source: string;
+  market_data_provider?: string;
+  market_data_type?: string;
+  symbol: string;
+  market: string;
+  timeframe: string;
+  candle_count?: number;
+  latest_completed_candle?: string | null;
+  strategy_count: number;
+  evaluated_strategy_count: number;
+  actionable_signal_count: number;
+  signals: UTISSignal[];
+  actionable_signals: UTISSignal[];
+}
+
+interface SignalRow {
+  symbol: string;
+  response?: LiveSignalResponse;
   error?: string;
-};
+}
 
-type ConnectionState = "loading" | "connected" | "error";
+type ConnectionState =
+  | "loading"
+  | "connected"
+  | "partial"
+  | "error";
 
-const COLORS: Record<Signal["direction"], string> = {
+const COLORS: Record<SignalDirection, string> = {
   BUY: "#00ff88",
   SELL: "#ff5555",
   WAIT: "#f0b90b",
   NO_TRADE: "#a1a1aa",
 };
 
-function formatPrice(value: number): string {
-  return value.toLocaleString(undefined, {
+function formatPrice(value: string | null | undefined): string {
+  if (value === null || value === undefined || value === "") {
+    return "N/A";
+  }
+
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) {
+    return "N/A";
+  }
+
+  return number.toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 8,
   });
 }
 
-function validateCandle(candle: Candle): boolean {
-  return (
-    Number.isFinite(candle.time) &&
-    Number.isFinite(candle.open) &&
-    Number.isFinite(candle.high) &&
-    Number.isFinite(candle.low) &&
-    Number.isFinite(candle.close) &&
-    candle.open > 0 &&
-    candle.high > 0 &&
-    candle.low > 0 &&
-    candle.close > 0 &&
-    candle.high >= Math.max(candle.open, candle.close) &&
-    candle.low <= Math.min(candle.open, candle.close)
-  );
+function formatConfidence(value: string): string {
+  const confidence = Number(value);
+
+  if (!Number.isFinite(confidence)) {
+    return "N/A";
+  }
+
+  return `${(confidence * 100).toFixed(1)}%`;
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) {
+    return "Unavailable";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Unavailable";
+  }
+
+  return date.toLocaleString();
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 404) {
+      return "This symbol is not registered as an active Binance instrument in the UTIS backend.";
+    }
+
+    if (error.status === 503) {
+      return "UTIS market-data provider is currently unavailable.";
+    }
+
+    if (error.status === 502) {
+      return "UTIS could not collect valid Binance market candles.";
+    }
+
+    if (error.status === 408) {
+      return "UTIS API request timed out. Please try again.";
+    }
+
+    return error.message;
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "Unable to retrieve UTIS signal data.";
 }
 
 async function loadSignal(
   symbol: string,
-  signal?: AbortSignal
-): Promise<Row> {
+  signal: AbortSignal
+): Promise<SignalRow> {
   try {
-    const url =
-      `https://api.binance.com/api/v3/klines` +
-      `?symbol=${symbol}&interval=4h&limit=301`;
-
-    const response = await fetch(url, {
-      signal,
-      cache: "no-store",
+    const query = new URLSearchParams({
+      symbol,
+      timeframe: TIMEFRAME,
+      limit: "200",
     });
 
-    if (!response.ok) {
-      throw new Error(`Market provider returned ${response.status}`);
+    const response = await apiRequest<LiveSignalResponse>(
+      `/signals/live?${query.toString()}`,
+      {
+        method: "GET",
+        signal,
+        timeoutMs: REQUEST_TIMEOUT,
+        cache: "no-store",
+      }
+    );
+
+    if (
+      !response ||
+      typeof response !== "object" ||
+      !Array.isArray(response.signals)
+    ) {
+      throw new Error("Invalid UTIS live-signal response.");
     }
-
-    const data: unknown = await response.json();
-
-    if (!Array.isArray(data)) {
-      throw new Error("Invalid market data response");
-    }
-
-    const now = Date.now();
-
-    const candles: Candle[] = data
-      .filter((item): item is unknown[] => Array.isArray(item))
-      .filter((item) => {
-        const closeTime = Number(item[6]);
-        return Number.isFinite(closeTime) && closeTime < now;
-      })
-      .map((item) => ({
-        time: Number(item[0]),
-        open: Number(item[1]),
-        high: Number(item[2]),
-        low: Number(item[3]),
-        close: Number(item[4]),
-      }))
-      .filter(validateCandle);
-
-    if (candles.length < 52) {
-      throw new Error("Not enough valid closed candles");
-    }
-
-    const lastCandle = candles[candles.length - 1];
-    const closedAt = lastCandle.time + 4 * 60 * 60 * 1000;
-
-    if (now - closedAt > MAX_DATA_AGE) {
-      throw new Error("Market data is outdated");
-    }
-
-    const signalResult = evaluate(candles);
 
     return {
       symbol,
-      signal: signalResult,
-      closedAt,
+      response,
     };
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
+    if (signal.aborted) {
       throw error;
     }
 
     return {
       symbol,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unable to load market data",
+      error: getErrorMessage(error),
     };
   }
 }
 
 export default function LiveSignals() {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [status, setStatus] = useState<ConnectionState>("loading");
-  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
+  const [rows, setRows] = useState<SignalRow[]>([]);
+  const [status, setStatus] =
+    useState<ConnectionState>("loading");
+  const [lastUpdated, setLastUpdated] =
+    useState<number | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const requestRef = useRef<AbortController | null>(null);
@@ -138,8 +195,6 @@ export default function LiveSignals() {
 
     runningRef.current = true;
     setIsRefreshing(true);
-
-    requestRef.current?.abort();
 
     const controller = new AbortController();
     requestRef.current = controller;
@@ -157,18 +212,23 @@ export default function LiveSignals() {
 
       setRows(results);
 
-      const successful = results.some((row) => row.signal);
+      const successfulCount = results.filter(
+        (row) => row.response !== undefined
+      ).length;
 
-      setStatus(successful ? "connected" : "error");
+      if (successfulCount === results.length) {
+        setStatus("connected");
+      } else if (successfulCount > 0) {
+        setStatus("partial");
+      } else {
+        setStatus("error");
+      }
 
-      if (successful) {
+      if (successfulCount > 0) {
         setLastUpdated(Date.now());
       }
     } catch (error) {
-      if (
-        error instanceof Error &&
-        error.name === "AbortError"
-      ) {
+      if (controller.signal.aborted) {
         return;
       }
 
@@ -176,7 +236,7 @@ export default function LiveSignals() {
         setStatus("error");
       }
     } finally {
-      if (mountedRef.current && !controller.signal.aborted) {
+      if (mountedRef.current) {
         setIsRefreshing(false);
         runningRef.current = false;
       }
@@ -201,6 +261,20 @@ export default function LiveSignals() {
     };
   }, [refresh]);
 
+  const statusLabel: Record<ConnectionState, string> = {
+    loading: "CONNECTING",
+    connected: "CONNECTED",
+    partial: "PARTIAL CONNECTION",
+    error: "API UNAVAILABLE",
+  };
+
+  const statusColor: Record<ConnectionState, string> = {
+    loading: "text-amber-400",
+    connected: "text-emerald-400",
+    partial: "text-amber-400",
+    error: "text-rose-400",
+  };
+
   return (
     <section
       aria-labelledby="live-signals-heading"
@@ -209,7 +283,7 @@ export default function LiveSignals() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-            UTIS Analysis Engine
+            UTIS StrategyEngine
           </p>
 
           <h2
@@ -220,7 +294,7 @@ export default function LiveSignals() {
           </h2>
 
           <p className="mt-2 text-sm text-slate-400">
-            Experimental 4-hour crypto strategy analysis
+            Backend-generated cryptocurrency analysis
           </p>
         </div>
 
@@ -237,28 +311,26 @@ export default function LiveSignals() {
       <div className="mb-5 rounded-xl border border-white/10 bg-[#111827] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm text-slate-300">
-            Market data connection
+            UTIS backend connection
           </span>
 
           <span
-            className={`text-sm font-bold ${
-              status === "connected"
-                ? "text-emerald-400"
-                : status === "error"
-                  ? "text-rose-400"
-                  : "text-amber-400"
-            }`}
+            className={`text-sm font-bold ${statusColor[status]}`}
           >
-            {status === "connected"
-              ? "CONNECTED"
-              : status === "error"
-                ? "ERROR"
-                : "LOADING"}
+            {statusLabel[status]}
           </span>
         </div>
 
         <p className="mt-2 text-xs text-slate-500">
-          Provider: Binance public market data API
+          Signal source: UTIS StrategyEngine
+        </p>
+
+        <p className="mt-1 text-xs text-slate-500">
+          Raw market data: Binance OHLCV only
+        </p>
+
+        <p className="mt-1 text-xs text-slate-500">
+          Timeframe: {TIMEFRAME.toUpperCase()}
         </p>
 
         <p className="mt-1 text-xs text-slate-500">
@@ -271,7 +343,7 @@ export default function LiveSignals() {
 
       {rows.length === 0 && (
         <div className="rounded-xl border border-white/10 bg-[#111827] p-6 text-center text-slate-400">
-          Loading market analysis...
+          Connecting to the UTIS backend...
         </div>
       )}
 
@@ -286,77 +358,173 @@ export default function LiveSignals() {
                 {row.symbol.replace("USDT", " / USDT")}
               </h3>
 
-              {row.signal && (
-                <span
-                  className="rounded-full px-3 py-1 text-xs font-extrabold"
-                  style={{
-                    color: COLORS[row.signal.direction],
-                    backgroundColor: `${COLORS[row.signal.direction]}18`,
-                  }}
-                >
-                  {row.signal.direction}
+              {row.response && (
+                <span className="rounded-full bg-white/5 px-3 py-1 text-xs font-bold text-slate-300">
+                  {row.response.status === "UTIS_SIGNAL_GENERATED"
+                    ? "UTIS SIGNALS GENERATED"
+                    : "NO UTIS SIGNAL YET"}
                 </span>
               )}
             </div>
 
             {row.error && (
-              <p className="mt-4 text-sm text-rose-400">
-                Data error: {row.error}
-              </p>
-            )}
-
-            {row.signal && (
-              <>
-                <p
-                  className="mt-4 text-sm font-semibold"
-                  style={{
-                    color: COLORS[row.signal.direction],
-                  }}
-                >
-                  {row.signal.reason}
+              <div className="mt-4 rounded-lg border border-rose-500/20 bg-rose-500/5 p-3">
+                <p className="text-sm font-semibold text-rose-400">
+                  Backend error
                 </p>
 
-                {row.signal.entry !== undefined && (
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="rounded-lg bg-white/5 p-3">
-                      <p className="text-xs text-slate-500">
-                        Entry
-                      </p>
-                      <p className="mt-1 font-bold text-white">
-                        {formatPrice(row.signal.entry)}
-                      </p>
-                    </div>
+                <p className="mt-1 text-sm text-slate-400">
+                  {row.error}
+                </p>
+              </div>
+            )}
 
-                    <div className="rounded-lg bg-white/5 p-3">
-                      <p className="text-xs text-slate-500">
-                        Stop Loss
-                      </p>
-                      <p className="mt-1 font-bold text-rose-400">
-                        {row.signal.stop !== undefined
-                          ? formatPrice(row.signal.stop)
-                          : "N/A"}
-                      </p>
-                    </div>
+            {row.response && (
+              <>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className="rounded-lg bg-white/5 p-3">
+                    <p className="text-xs text-slate-500">
+                      Available strategies
+                    </p>
+                    <p className="mt-1 font-bold text-white">
+                      {row.response.strategy_count}
+                    </p>
+                  </div>
 
-                    <div className="rounded-lg bg-white/5 p-3">
-                      <p className="text-xs text-slate-500">
-                        Take Profit
-                      </p>
-                      <p className="mt-1 font-bold text-emerald-400">
-                        {row.signal.target !== undefined
-                          ? formatPrice(row.signal.target)
-                          : "N/A"}
-                      </p>
-                    </div>
+                  <div className="rounded-lg bg-white/5 p-3">
+                    <p className="text-xs text-slate-500">
+                      Evaluated strategies
+                    </p>
+                    <p className="mt-1 font-bold text-white">
+                      {row.response.evaluated_strategy_count}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-white/5 p-3">
+                    <p className="text-xs text-slate-500">
+                      Actionable signals
+                    </p>
+                    <p className="mt-1 font-bold text-white">
+                      {row.response.actionable_signal_count}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-4 text-sm text-slate-300">
+                  {row.response.message}
+                </p>
+
+                {row.response.signals.length > 0 ? (
+                  <div className="mt-4 grid gap-3">
+                    {row.response.signals.map((signal, index) => (
+                      <div
+                        key={`${signal.strategy_id}-${index}`}
+                        className="rounded-xl border border-white/10 bg-black/20 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-bold text-white">
+                              {signal.strategy_id}
+                            </p>
+
+                            <p className="mt-1 text-xs text-slate-500">
+                              {signal.timeframe.toUpperCase()} ·{" "}
+                              {signal.market.toUpperCase()}
+                            </p>
+                          </div>
+
+                          <span
+                            className="rounded-full px-3 py-1 text-xs font-extrabold"
+                            style={{
+                              color: COLORS[signal.direction],
+                              backgroundColor: `${COLORS[signal.direction]}18`,
+                            }}
+                          >
+                            {signal.direction}
+                          </span>
+                        </div>
+
+                        <p
+                          className="mt-3 text-sm"
+                          style={{
+                            color: COLORS[signal.direction],
+                          }}
+                        >
+                          {signal.reason}
+                        </p>
+
+                        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                          <div className="rounded-lg bg-white/5 p-3">
+                            <p className="text-xs text-slate-500">
+                              Confidence
+                            </p>
+                            <p className="mt-1 font-bold text-white">
+                              {formatConfidence(signal.confidence)}
+                            </p>
+                          </div>
+
+                          <div className="rounded-lg bg-white/5 p-3">
+                            <p className="text-xs text-slate-500">
+                              Entry
+                            </p>
+                            <p className="mt-1 font-bold text-white">
+                              {formatPrice(signal.entry)}
+                            </p>
+                          </div>
+
+                          <div className="rounded-lg bg-white/5 p-3">
+                            <p className="text-xs text-slate-500">
+                              Stop Loss
+                            </p>
+                            <p className="mt-1 font-bold text-rose-400">
+                              {formatPrice(signal.stop_loss)}
+                            </p>
+                          </div>
+
+                          <div className="rounded-lg bg-white/5 p-3">
+                            <p className="text-xs text-slate-500">
+                              Take Profit
+                            </p>
+                            <p className="mt-1 font-bold text-emerald-400">
+                              {formatPrice(signal.take_profit)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
+                    <p className="text-sm font-bold text-amber-400">
+                      No UTIS Signal Yet
+                    </p>
+
+                    <p className="mt-1 text-xs leading-5 text-slate-400">
+                      The backend has not returned a strategy signal
+                      for this market. UTIS will not invent or
+                      substitute an external trading recommendation.
+                    </p>
                   </div>
                 )}
 
-                <p className="mt-4 text-xs text-slate-500">
-                  Last closed candle:{" "}
-                  {row.closedAt
-                    ? new Date(row.closedAt).toLocaleString()
-                    : "Unavailable"}
-                </p>
+                <div className="mt-4 border-t border-white/10 pt-3">
+                  <p className="text-xs text-slate-500">
+                    Completed candles:{" "}
+                    {row.response.candle_count ?? "Unavailable"}
+                  </p>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    Last completed candle:{" "}
+                    {formatDate(
+                      row.response.latest_completed_candle
+                    )}
+                  </p>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    Data type:{" "}
+                    {row.response.market_data_type ?? "Not specified"}
+                  </p>
+                </div>
               </>
             )}
           </article>
@@ -369,17 +537,14 @@ export default function LiveSignals() {
         </h3>
 
         <p className="mt-2 text-xs leading-6 text-slate-400">
-          These are experimental signals calculated in the
-          browser using the existing UTIS test strategy and
-          Binance historical candles. They are not verified
-          backend signals or financial advice. No profitability
-          is guaranteed. Entry is based on the last closed
-          candle and may differ from the current market price.
-          SELL indicates a strategy direction, not an executed
-          trade.
+          Signals displayed here are returned by the UTIS backend
+          StrategyEngine after evaluation of collected market data.
+          They are analytical outputs, not guaranteed trading
+          instructions or executed orders. Market data can be
+          delayed, incomplete, or unavailable. No profitability
+          is guaranteed. UTIS does not execute real-money trades.
         </p>
       </div>
     </section>
   );
-      }
-                                      
+}
