@@ -21,11 +21,16 @@ class MarketDataProviderManager:
         settings: MarketDataSettings | None = None,
     ) -> None:
         self.registry = registry
-        self.settings = settings or MarketDataSettings()
+        self.settings = (
+            settings
+            if settings is not None
+            else MarketDataSettings.from_environment()
+        )
         self._started = False
 
     def start(self) -> None:
         """Register enabled providers once."""
+
         if self._started:
             return
 
@@ -37,6 +42,7 @@ class MarketDataProviderManager:
 
     def get_provider(self, name: str) -> MarketDataProvider:
         """Get a registered provider, starting the manager if needed."""
+
         if not self._started:
             self.start()
 
@@ -44,6 +50,7 @@ class MarketDataProviderManager:
 
     async def close(self) -> None:
         """Close and remove all registered providers."""
+
         providers = list(self.registry.list_providers().values())
 
         try:
@@ -52,10 +59,18 @@ class MarketDataProviderManager:
                 return_exceptions=True,
             )
 
-            for result in results:
-                if isinstance(result, BaseException):
-                    raise result
+            errors = [
+                result
+                for result in results
+                if isinstance(result, BaseException)
+            ]
+
+            if errors:
+                raise RuntimeError(
+                    f"{len(errors)} market-data provider(s) "
+                    "failed to close."
+                ) from errors[0]
+
         finally:
             self.registry.clear()
             self._started = False
-        
