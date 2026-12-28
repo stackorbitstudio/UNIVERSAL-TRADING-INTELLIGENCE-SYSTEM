@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -25,6 +26,7 @@ const CRYPTO_SYMBOLS = [
 ];
 
 const FOREX_CURRENCIES = ["EUR", "GBP", "JPY", "CHF", "AUD", "CAD"];
+const REQUEST_OPTIONS = { cache: "no-store" } as const;
 
 function formatPrice(value: number): string {
   if (!Number.isFinite(value)) return "Unavailable";
@@ -46,7 +48,6 @@ function formatVolume(value: number): string {
 
 function formatChange(value: string): string {
   const change = Number(value);
-
   if (!Number.isFinite(change)) return "Unavailable";
 
   return `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`;
@@ -63,28 +64,26 @@ export default function LiveMarket() {
 
   const [cryptoError, setCryptoError] = useState("");
   const [forexError, setForexError] = useState("");
-
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const requestRef = useRef<AbortController | null>(null);
   const inFlight = useRef(false);
+  const hasCrypto = useRef(false);
+  const hasForex = useRef(false);
 
   const fetchMarkets = useCallback(async () => {
     if (inFlight.current) return;
 
     inFlight.current = true;
+
     const controller = new AbortController();
     requestRef.current = controller;
 
     setRefreshing(true);
 
-    setCryptoStatus((current) =>
-      crypto.length > 0 ? current : "loading"
-    );
-    setForexStatus((current) =>
-      forex ? current : "loading"
-    );
+    if (!hasCrypto.current) setCryptoStatus("loading");
+    if (!hasForex.current) setForexStatus("loading");
 
     setCryptoError("");
     setForexError("");
@@ -92,11 +91,11 @@ export default function LiveMarket() {
     try {
       const [cryptoResult, forexResult] = await Promise.allSettled([
         fetch("https://api.binance.com/api/v3/ticker/24hr", {
-          cache: "no-store",
+          ...REQUEST_OPTIONS,
           signal: controller.signal,
         }),
         fetch("https://api.exchangerate.host/latest?base=USD", {
-          cache: "no-store",
+          ...REQUEST_OPTIONS,
           signal: controller.signal,
         }),
       ]);
@@ -105,7 +104,7 @@ export default function LiveMarket() {
 
       let anySuccess = false;
 
-      // Process cryptocurrency data independently.
+      // Crypto data is processed independently from forex data.
       if (cryptoResult.status === "fulfilled") {
         try {
           if (!cryptoResult.value.ok) {
@@ -119,12 +118,7 @@ export default function LiveMarket() {
           }
 
           const selected = CRYPTO_SYMBOLS.map((symbol) =>
-            data.find(
-              (item): item is CryptoTicker =>
-                item !== null &&
-                typeof item === "object" &&
-                item.symbol === symbol
-            )
+            data.find((item) => item.symbol === symbol)
           ).filter((item): item is CryptoTicker => Boolean(item));
 
           if (selected.length === 0) {
@@ -154,6 +148,7 @@ export default function LiveMarket() {
           setCrypto(validRows);
           setCryptoStatus("success");
           setCryptoError("");
+          hasCrypto.current = true;
           anySuccess = true;
         } catch (error) {
           if (controller.signal.aborted) return;
@@ -172,7 +167,7 @@ export default function LiveMarket() {
 
       if (controller.signal.aborted) return;
 
-      // Process forex data independently.
+      // Forex reference rates are processed independently.
       if (forexResult.status === "fulfilled") {
         try {
           if (!forexResult.value.ok) {
@@ -215,12 +210,10 @@ export default function LiveMarket() {
 
           if (controller.signal.aborted) return;
 
-          setForex({
-            base: data.base,
-            rates: validRates,
-          });
+          setForex({ base: data.base, rates: validRates });
           setForexStatus("success");
           setForexError("");
+          hasForex.current = true;
           anySuccess = true;
         } catch (error) {
           if (controller.signal.aborted) return;
@@ -240,7 +233,7 @@ export default function LiveMarket() {
       if (!controller.signal.aborted && anySuccess) {
         setLastUpdated(new Date().toISOString());
       }
-    } catch (error) {
+    } catch {
       if (!controller.signal.aborted) {
         setCryptoStatus("error");
         setForexStatus("error");
@@ -258,7 +251,7 @@ export default function LiveMarket() {
         setRefreshing(false);
       }
     }
-  }, [crypto.length, forex]);
+  }, []);
 
   useEffect(() => {
     void fetchMarkets();
@@ -284,24 +277,18 @@ export default function LiveMarket() {
     : "Waiting for market data";
 
   return (
-    <section
-      className="space-y-6"
-      aria-label="Live market overview"
-    >
+    <section className="space-y-6" aria-label="Live market overview">
       <div className="rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-[#17163d] via-[#11152f] to-[#101d3b] p-5 shadow-xl shadow-indigo-950/20">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
               UTIS Market Intelligence
             </p>
-
             <h3 className="mt-2 text-xl font-bold text-white">
               Live Market Overview
             </h3>
-
             <p className="mt-1 text-sm text-slate-400">
-              External raw market data. Updates approximately every
-              30 seconds.
+              External raw market data. Updates approximately every 30 seconds.
             </p>
           </div>
 
@@ -317,24 +304,13 @@ export default function LiveMarket() {
 
         <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-4 text-xs">
           <span className="text-slate-400">
-            Crypto:{" "}
-            <span className="font-semibold text-cyan-300">
-              {statusLabel(cryptoStatus)}
-            </span>
+            Crypto: <span className="font-semibold text-cyan-300">{statusLabel(cryptoStatus)}</span>
           </span>
-
           <span className="text-slate-400">
-            Forex:{" "}
-            <span className="font-semibold text-cyan-300">
-              {statusLabel(forexStatus)}
-            </span>
+            Forex: <span className="font-semibold text-cyan-300">{statusLabel(forexStatus)}</span>
           </span>
-
           <span className="text-slate-400">
-            Last successful update:{" "}
-            <span className="text-slate-200">
-              {lastUpdatedLabel}
-            </span>
+            Last successful update: <span className="text-slate-200">{lastUpdatedLabel}</span>
           </span>
         </div>
       </div>
@@ -342,25 +318,18 @@ export default function LiveMarket() {
       <div className="rounded-2xl border border-indigo-500/20 bg-[#10132b] p-5">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-white">
-              Cryptocurrency Markets
-            </h3>
-
+            <h3 className="text-lg font-bold text-white">Cryptocurrency Markets</h3>
             <p className="mt-1 text-xs text-slate-400">
               Binance public ticker • Selected USDT pairs
             </p>
           </div>
-
           <span className="text-xs font-semibold text-cyan-300">
             {statusLabel(cryptoStatus)}
           </span>
         </div>
 
         {cryptoError && (
-          <p
-            className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300"
-            role="alert"
-          >
+          <p className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">
             {cryptoError}
             {crypto.length > 0 && (
               <span className="mt-1 block text-xs text-slate-400">
@@ -384,48 +353,29 @@ export default function LiveMarket() {
               <thead>
                 <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
                   <th className="pb-3 pr-4 font-medium">Pair</th>
-                  <th className="pb-3 pr-4 text-right font-medium">
-                    Last Price
-                  </th>
-                  <th className="pb-3 pr-4 text-right font-medium">
-                    24h Change
-                  </th>
-                  <th className="pb-3 text-right font-medium">
-                    24h Volume (USDT)
-                  </th>
+                  <th className="pb-3 pr-4 text-right font-medium">Last Price</th>
+                  <th className="pb-3 pr-4 text-right font-medium">24h Change</th>
+                  <th className="pb-3 text-right font-medium">24h Volume (USDT)</th>
                 </tr>
               </thead>
-
               <tbody>
                 {crypto.map((item) => {
                   const change = Number(item.priceChangePercent);
 
                   return (
-                    <tr
-                      key={item.symbol}
-                      className="border-b border-white/5 last:border-0"
-                    >
+                    <tr key={item.symbol} className="border-b border-white/5 last:border-0">
                       <td className="py-4 pr-4 font-semibold text-white">
                         {item.symbol.replace("USDT", "")}
-                        <span className="ml-2 text-xs font-normal text-slate-500">
-                          / USDT
-                        </span>
+                        <span className="ml-2 text-xs font-normal text-slate-500">/ USDT</span>
                       </td>
-
                       <td className="py-4 pr-4 text-right tabular-nums text-slate-200">
                         ${formatPrice(Number(item.lastPrice))}
                       </td>
-
-                      <td
-                        className={`py-4 pr-4 text-right font-semibold tabular-nums ${
-                          change >= 0
-                            ? "text-cyan-300"
-                            : "text-rose-400"
-                        }`}
-                      >
+                      <td className={`py-4 pr-4 text-right font-semibold tabular-nums ${
+                        change >= 0 ? "text-cyan-300" : "text-rose-400"
+                      }`}>
                         {formatChange(item.priceChangePercent)}
                       </td>
-
                       <td className="py-4 text-right tabular-nums text-slate-400">
                         ${formatVolume(Number(item.quoteVolume))}
                       </td>
@@ -441,25 +391,16 @@ export default function LiveMarket() {
       <div className="rounded-2xl border border-indigo-500/20 bg-[#10132b] p-5">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-white">
-              Forex Reference Rates
-            </h3>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Base currency: USD
-            </p>
+            <h3 className="text-lg font-bold text-white">Forex Reference Rates</h3>
+            <p className="mt-1 text-xs text-slate-400">Base currency: USD</p>
           </div>
-
           <span className="text-xs font-semibold text-cyan-300">
             {statusLabel(forexStatus)}
           </span>
         </div>
 
         {forexError && (
-          <p
-            className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300"
-            role="alert"
-          >
+          <p className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">
             {forexError}
             {forex && (
               <span className="mt-1 block text-xs text-slate-400">
@@ -481,24 +422,14 @@ export default function LiveMarket() {
               const rate = forex.rates[currency];
 
               return (
-                <div
-                  key={currency}
-                  className="rounded-xl border border-indigo-400/10 bg-gradient-to-br from-[#171b3b] to-[#121a35] p-4"
-                >
-                  <p className="text-xs font-semibold text-slate-400">
-                    USD / {currency}
-                  </p>
-
+                <div key={currency} className="rounded-xl border border-indigo-400/10 bg-gradient-to-br from-[#171b3b] to-[#121a35] p-4">
+                  <p className="text-xs font-semibold text-slate-400">USD / {currency}</p>
                   <p className="mt-2 text-xl font-bold tabular-nums text-white">
-                    {typeof rate === "number" &&
-                    Number.isFinite(rate)
+                    {typeof rate === "number" && Number.isFinite(rate)
                       ? formatPrice(rate)
                       : "Unavailable"}
                   </p>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    Reference rate
-                  </p>
+                  <p className="mt-1 text-xs text-slate-500">Reference rate</p>
                 </div>
               );
             })}
@@ -512,20 +443,17 @@ export default function LiveMarket() {
         )}
 
         <p className="mt-5 text-xs leading-relaxed text-slate-500">
-          These are USD-based reference exchange rates, not
-          guaranteed executable broker quotes. Actual forex
-          trading rates may differ.
+          These are USD-based reference exchange rates, not guaranteed executable
+          broker quotes. Actual forex trading rates may differ.
         </p>
       </div>
 
       <div className="rounded-xl border border-cyan-500/10 bg-cyan-500/5 p-4">
         <p className="text-xs leading-relaxed text-slate-400">
-          <span className="font-semibold text-cyan-300">
-            Data transparency:
-          </span>{" "}
-          This component displays raw market data only. UTIS
-          trading signals are generated separately by UTIS
-          strategies; no third-party ready-made signals are used.
+          <span className="font-semibold text-cyan-300">Data transparency:</span>{" "}
+          This component displays raw market data only. UTIS trading signals are
+          generated separately by UTIS strategies; no third-party ready-made
+          signals are used.
         </p>
       </div>
     </section>
