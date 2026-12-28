@@ -55,11 +55,48 @@ export default function MarketFilters({
 
   function updateMarketType(value: MarketType) {
     setMarketType(value);
+    const normalizedSearch = search.trim().toLowerCase();
+
+    const nextFiltered = markets.filter((market) => {
+      const matchesType = value === "all" || market.category === value;
+      const matchesSearch =
+        normalizedSearch.length === 0 ||
+        market.symbol.toLowerCase().includes(normalizedSearch) ||
+        market.name.toLowerCase().includes(normalizedSearch);
+
+      return matchesType && matchesSearch;
+    });
+
+    onFilterChange?.(nextFiltered);
+  }
+
+  function updateSearch(value: string) {
+    setSearch(value);
+    const normalizedSearch = value.trim().toLowerCase();
+
+    const nextFiltered = markets.filter((market) => {
+      const matchesType =
+        marketType === "all" || market.category === marketType;
+      const matchesSearch =
+        normalizedSearch.length === 0 ||
+        market.symbol.toLowerCase().includes(normalizedSearch) ||
+        market.name.toLowerCase().includes(normalizedSearch);
+
+      return matchesType && matchesSearch;
+    });
+
+    onFilterChange?.(nextFiltered);
+  }
+
+  function resetFilters() {
+    setSearch("");
+    setMarketType("all");
+    onFilterChange?.(markets);
   }
 
   return (
     <section
-      className="rounded-2xl border border-white/10 bg-[#111827] p-5"
+      className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-5"
       aria-label="Market filters"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -70,14 +107,13 @@ export default function MarketFilters({
           >
             Search markets
           </label>
-
           <input
             id="market-search"
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => updateSearch(event.target.value)}
             placeholder="Search symbol or currency..."
-            className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-400"
+            className="w-full rounded-xl border border-white/10 bg-[#080b1b] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10"
           />
         </div>
 
@@ -85,7 +121,6 @@ export default function MarketFilters({
           <span className="mb-2 block text-sm font-semibold text-slate-300">
             Market category
           </span>
-
           <div
             className="flex flex-wrap gap-2"
             role="group"
@@ -105,7 +140,7 @@ export default function MarketFilters({
                 aria-pressed={marketType === option.value}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
                   marketType === option.value
-                    ? "bg-emerald-400 text-slate-950"
+                    ? "bg-gradient-to-r from-violet-500 to-blue-500 text-white shadow-lg shadow-violet-950/30"
                     : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
                 }`}
               >
@@ -121,14 +156,10 @@ export default function MarketFilters({
           {filteredMarkets.length} matching market
           {filteredMarkets.length === 1 ? "" : "s"}
         </p>
-
         <button
           type="button"
-          onClick={() => {
-            setSearch("");
-            setMarketType("all");
-          }}
-          className="text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+          onClick={resetFilters}
+          className="text-sm font-semibold text-cyan-300 transition hover:text-blue-300"
         >
           Reset filters
         </button>
@@ -138,21 +169,15 @@ export default function MarketFilters({
         {filteredMarkets.map((market) => (
           <div
             key={`${market.category}-${market.symbol}`}
-            className="rounded-xl border border-white/10 bg-white/[0.03] p-4"
+            className="rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.04]"
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="font-bold text-white">
-                {market.symbol}
-              </span>
-
+              <span className="font-bold text-white">{market.symbol}</span>
               <span className="rounded-full bg-white/5 px-2 py-1 text-[10px] uppercase tracking-wider text-slate-400">
                 {market.category}
               </span>
             </div>
-
-            <p className="mt-2 text-sm text-slate-400">
-              {market.name}
-            </p>
+            <p className="mt-2 text-sm text-slate-400">{market.name}</p>
           </div>
         ))}
 
@@ -164,5 +189,4 @@ export default function MarketFilters({
       </div>
     </section>
   );
-   }
-        
+}
