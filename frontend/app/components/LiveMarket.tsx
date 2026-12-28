@@ -1,40 +1,48 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-type CryptoTicker = {
+type CryptoMarket = {
   symbol: string;
-  lastPrice: string;
-  priceChangePercent: string;
-  quoteVolume: string;
+  price: number;
+  change: number;
+  volume: number;
 };
 
-type ForexRates = {
-  base: string;
-  rates: Record<string, number>;
+type ForexMarket = {
+  symbol: string;
+  rate: number;
 };
 
-type MarketStatus = "loading" | "success" | "error";
+type MarketStatus = "loading" | "live" | "error";
 
-const CRYPTO_SYMBOLS = [
-  "BTCUSDT",
-  "ETHUSDT",
-  "BNBUSDT",
-  "SOLUSDT",
-  "XRPUSDT",
-];
+const CRYPTO_SYMBOLS = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT"];
+const FOREX_SYMBOLS = ["EUR", "GBP", "JPY", "CHF", "AUD", "CAD"];
+const REFRESH_INTERVAL = 30_000;
 
-const FOREX_CURRENCIES = ["EUR", "GBP", "JPY", "CHF", "AUD", "CAD"];
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value !== "string" && typeof value !== "number") {
+    return null;
+  }
 
-function formatPrice(value: number) {
+  if (typeof value === "string" && value.trim() === "") {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatPrice(value: number): string {
+  if (!Number.isFinite(value)) return "Unavailable";
+
   return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: value < 1 ? 4 : 2,
     maximumFractionDigits: value < 1 ? 6 : 2,
   }).format(value);
 }
 
-function formatVolume(value: number) {
+function formatVolume(value: number): string {
   if (!Number.isFinite(value)) return "Unavailable";
 
   return new Intl.NumberFormat("en-US", {
@@ -43,299 +51,477 @@ function formatVolume(value: number) {
   }).format(value);
 }
 
+function formatPercent(value: number): string {
+  if (!Number.isFinite(value)) return "Unavailable";
+
+  return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+}
+
+function formatTime(value: Date | null): string {
+  if (!value) return "Not updated yet";
+
+  return value.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function StatusIndicator({
+  status,
+  label,
+}: {
+  status: MarketStatus;
+  label: string;
+}) {
+  const styles: Record<MarketStatus, string> = {
+    loading: "bg-amber-400",
+    live: "bg-cyan-400",
+    error: "bg-rose-400",
+  };
+
+  const statusText: Record<MarketStatus, string> = {
+    loading: "Connecting",
+    live: "Live",
+    error: "Unavailable",
+  };
+
+  return (
+    <div className="flex items-center gap-2 text-xs text-slate-400">
+      <span
+        className={`h-2 w-2 rounded-full ${styles[status]}`}
+        aria-hidden="true"
+      />
+      <span>{label}: {statusText[status]}</span>
+    </div>
+  );
+}
+
 export default function LiveMarket() {
-  const [crypto, setCrypto] = useState<CryptoTicker[]>([]);
-  const [forex, setForex] = useState<ForexRates | null>(null);
+  const [crypto, setCrypto] = useState<CryptoMarket[]>([]);
+  const [forex, setForex] = useState<ForexMarket[]>([]);
 
   const [cryptoStatus, setCryptoStatus] =
     useState<MarketStatus>("loading");
-
   const [forexStatus, setForexStatus] =
     useState<MarketStatus>("loading");
 
-  const [cryptoError, setCryptoError] = useState("");
-  const [forexError, setForexError] = useState("");
+  const [cryptoError, setCryptoError] = useState<string | null>(null);
+  const [forexError, setForexError] = useState<string | null>(null);
 
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const fetchMarkets = useCallback(async () => {
-    setCryptoStatus((current) =>
-      crypto.length > 0 ? current : "loading"
-    );
+  const inFlight = useRef(false);
 
-    setForexStatus((current) =>
-      forex ? current : "loading"
-    );
+  const fetchMarkets = useCallback(async (signal: AbortSignal) => {
+    if (inFlight.current || signal.aborted) return;
 
-    setCryptoError("");
-    setForexError("");
+    inFlight.current = true;
+    setRefreshing(true);
 
-    const cryptoRequest = fetch(
-      "https://api.binance.com/api/v3/ticker/24hr",
-      { cache: "no-store" }
-    );
+    let anySourceSucceeded = false;
 
-    const forexRequest = fetch(
-      "https://api.exchangerate.host/latest?base=USD",
-      { cache: "no-store" }
-    );
-
-    const [cryptoResult, forexResult] = await Promise.allSettled([
-      cryptoRequest,
-      forexRequest,
-    ]);
-
-    let anySuccess = false;
-
-    if (cryptoResult.status === "fulfilled") {
+    const cryptoRequest = async () => {
       try {
-        if (!cryptoResult.value.ok) {
-          throw new Error("Crypto provider returned an error.");
+        const response = await fetch(
+          "https://api.binance.com/api/v3/ticker/24hr",
+          {
+            method: "GET",
+            signal,
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`Binance request failed (${response.status}).`);
         }
 
-        const data = (await cryptoResult.value.json()) as CryptoTicker[];
+        const payload: unknown = await response.json();
 
-        if (!Array.isArray(data)) {
-          throw new Error("Invalid crypto response.");
+        if (!Array.isArray(payload)) {
+          throw new Error("Binance returned an invalid response.");
         }
 
-        const selected = CRYPTO_SYMBOLS.map((symbol) =>
-          data.find((item) => item.symbol === symbol)
-        ).filter((item): item is CryptoTicker => Boolean(item));
+        const rows: CryptoMarket[] = [];
 
-        if (selected.length === 0) {
-          throw new Error("No supported crypto pairs were returned.");
+        for (const item of payload) {
+          if (!item || typeof item !== "object") continue;
+
+          const record = item as Record<string, unknown>;
+          const symbol =
+            typeof record.symbol === "string" ? record.symbol : "";
+
+          if (!CRYPTO_SYMBOLS.includes(symbol)) continue;
+
+          const price = toFiniteNumber(record.lastPrice);
+          const change = toFiniteNumber(record.priceChangePercent);
+          const volume = toFiniteNumber(record.quoteVolume);
+
+          if (price === null || change === null || volume === null) {
+            continue;
+          }
+
+          rows.push({
+            symbol,
+            price,
+            change,
+            volume,
+          });
         }
 
-        setCrypto(selected);
-        setCryptoStatus("success");
-        anySuccess = true;
-      } catch {
-        setCryptoError("Unable to process cryptocurrency market data.");
+        if (signal.aborted) return;
+
+        if (rows.length === 0) {
+          throw new Error("No valid crypto market data was returned.");
+        }
+
+        rows.sort(
+          (a, b) =>
+            CRYPTO_SYMBOLS.indexOf(a.symbol) -
+            CRYPTO_SYMBOLS.indexOf(b.symbol)
+        );
+
+        setCrypto(rows);
+        setCryptoStatus("live");
+        setCryptoError(null);
+        anySourceSucceeded = true;
+      } catch (error) {
+        if (signal.aborted) return;
+
         setCryptoStatus("error");
-      }
-    } else {
-      setCryptoError("Cryptocurrency data provider is unavailable.");
-      setCryptoStatus("error");
-    }
-
-    if (forexResult.status === "fulfilled") {
-      try {
-        if (!forexResult.value.ok) {
-          throw new Error("Forex provider returned an error.");
-        }
-
-        const data = (await forexResult.value.json()) as ForexRates;
-
-        if (
-          !data.rates ||
-          typeof data.rates !== "object" ||
-          !data.rates.EUR
-        ) {
-          throw new Error("Invalid forex response.");
-        }
-
-        setForex(data);
-        setForexStatus("success");
-        anySuccess = true;
-      } catch {
-        setForexError("Unable to process forex market data.");
-        setForexStatus("error");
-      }
-    } else {
-      setForexError("Forex data provider is unavailable.");
-      setForexStatus("error");
-    }
-
-    if (anySuccess) {
-      setLastUpdated(new Date().toISOString());
-    }
-  }, [crypto.length, forex]);
-
-  useEffect(() => {
-    let active = true;
-
-    const run = async () => {
-      if (active) {
-        await fetchMarkets();
+        setCryptoError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load crypto market data."
+        );
       }
     };
 
-    void run();
+    const forexRequest = async () => {
+      try {
+        const response = await fetch(
+          "https://api.exchangerate.host/latest?base=USD",
+          {
+            method: "GET",
+            signal,
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            `Forex reference-rate request failed (${response.status}).`
+          );
+        }
+
+        const payload: unknown = await response.json();
+
+        if (!payload || typeof payload !== "object") {
+          throw new Error("Invalid forex reference-rate response.");
+        }
+
+        const record = payload as Record<string, unknown>;
+
+        if (
+          typeof record.base === "string" &&
+          record.base.toUpperCase() !== "USD"
+        ) {
+          throw new Error("Unexpected forex reference-rate base currency.");
+        }
+
+        if (
+          !record.rates ||
+          typeof record.rates !== "object" ||
+          Array.isArray(record.rates)
+        ) {
+          throw new Error("Forex reference rates are unavailable.");
+        }
+
+        const rates = record.rates as Record<string, unknown>;
+        const rows: ForexMarket[] = [];
+
+        for (const symbol of FOREX_SYMBOLS) {
+          const rate = toFiniteNumber(rates[symbol]);
+
+          if (rate !== null && rate > 0) {
+            rows.push({ symbol, rate });
+          }
+        }
+
+        if (signal.aborted) return;
+
+        if (rows.length === 0) {
+          throw new Error("No valid forex reference rates were returned.");
+        }
+
+        setForex(rows);
+        setForexStatus("live");
+        setForexError(null);
+        anySourceSucceeded = true;
+      } catch (error) {
+        if (signal.aborted) return;
+
+        setForexStatus("error");
+        setForexError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load forex reference rates."
+        );
+      }
+    };
+
+    try {
+      await Promise.all([cryptoRequest(), forexRequest()]);
+
+      if (!signal.aborted && anySourceSucceeded) {
+        setLastUpdated(new Date());
+      }
+    } finally {
+      inFlight.current = false;
+
+      if (!signal.aborted) {
+        setRefreshing(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void fetchMarkets(controller.signal);
 
     const interval = window.setInterval(() => {
-      void run();
-    }, 30000);
+      void fetchMarkets(controller.signal);
+    }, REFRESH_INTERVAL);
 
     return () => {
-      active = false;
+      controller.abort();
       window.clearInterval(interval);
     };
   }, [fetchMarkets]);
 
-  const statusLabel = (status: MarketStatus) => {
-    if (status === "loading") return "Loading";
-    if (status === "success") return "Connected";
-    return "Unavailable";
+  const handleRefresh = () => {
+    if (inFlight.current) return;
+
+    const controller = new AbortController();
+    void fetchMarkets(controller.signal);
   };
 
   return (
-    <section className="space-y-8" aria-label="Live market overview">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-xl font-bold text-white">
-            Market Overview
-          </h3>
+    <section className="space-y-6">
+      <div className="rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-[#151538] via-[#11152f] to-[#101d3b] p-5 shadow-xl shadow-indigo-950/20">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">
+              UTIS Market Intelligence
+            </p>
 
-          <p className="mt-1 text-sm text-slate-400">
-            External market data. Updates approximately every 30 seconds.
-          </p>
+            <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">
+              Live Market Overview
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-400">
+              Raw market data from external data sources.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-4 py-2.5 text-sm font-semibold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {refreshing ? "Refreshing..." : "Refresh Markets"}
+          </button>
         </div>
 
-        <div className="text-xs text-slate-400">
-          {lastUpdated
-            ? `Last successful update: ${new Date(lastUpdated).toLocaleTimeString()}`
-            : "Waiting for market data"}
+        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-4">
+          <StatusIndicator status={cryptoStatus} label="Crypto" />
+          <StatusIndicator status={forexStatus} label="Forex" />
+
+          <div className="text-xs text-slate-500">
+            Last successful update:{" "}
+            <span className="text-slate-300">
+              {formatTime(lastUpdated)}
+            </span>
+          </div>
+
+          <div className="text-xs text-slate-500">
+            Auto-refresh: 30 seconds
+          </div>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border border-indigo-500/20 bg-[#10132b] p-5">
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-lg font-bold text-white">
               Cryptocurrency Markets
             </h3>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Selected USDT trading pairs • 24-hour statistics
+            <p className="mt-1 text-xs text-slate-500">
+              Binance public 24-hour ticker data
             </p>
           </div>
 
-          <span className="text-xs text-emerald-400">
-            {statusLabel(cryptoStatus)}
-          </span>
+          <StatusIndicator status={cryptoStatus} label="Data source" />
         </div>
 
-        {cryptoStatus === "loading" && crypto.length === 0 && (
-          <p className="text-sm text-slate-400">
-            Loading cryptocurrency market data...
-          </p>
-        )}
-
         {cryptoError && (
-          <p className="mb-4 text-sm text-rose-400" role="alert">
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300"
+          >
             {cryptoError}
-          </p>
+            {crypto.length > 0 && (
+              <span className="block mt-1 text-xs text-slate-400">
+                Showing previously received data.
+              </span>
+            )}
+          </div>
         )}
 
-        {crypto.length > 0 && (
+        {crypto.length === 0 ? (
+          <div className="rounded-xl border border-white/5 bg-[#151936] p-8 text-center">
+            <p className="text-sm text-slate-400">
+              {cryptoStatus === "loading"
+                ? "Connecting to the crypto data source..."
+                : "Crypto market data is currently unavailable."}
+            </p>
+          </div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-[560px] text-sm">
+            <table className="w-full min-w-[520px] text-left">
               <thead>
-                <tr>
-                  <th>Pair</th>
-                  <th>Last Price</th>
-                  <th>24h Change</th>
-                  <th>24h Volume (USDT)</th>
+                <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-500">
+                  <th className="pb-3 pr-4 font-medium">Asset</th>
+                  <th className="pb-3 pr-4 text-right font-medium">
+                    Price (USD)
+                  </th>
+                  <th className="pb-3 pr-4 text-right font-medium">
+                    24h Change
+                  </th>
+                  <th className="pb-3 text-right font-medium">
+                    24h Volume
+                  </th>
                 </tr>
               </thead>
 
               <tbody>
-                {crypto.map((item) => {
-                  const price = Number(item.lastPrice);
-                  const change = Number(item.priceChangePercent);
-                  const volume = Number(item.quoteVolume);
+                {crypto.map((market) => (
+                  <tr
+                    key={market.symbol}
+                    className="border-b border-white/5 last:border-0"
+                  >
+                    <td className="py-4 pr-4 font-semibold text-white">
+                      {market.symbol.replace("USDT", "")}
+                      <span className="ml-2 text-xs font-normal text-slate-500">
+                        / USDT
+                      </span>
+                    </td>
 
-                  return (
-                    <tr key={item.symbol}>
-                      <td className="font-semibold text-white">
-                        {item.symbol.replace("USDT", "/USDT")}
-                      </td>
+                    <td className="py-4 pr-4 text-right font-medium tabular-nums text-slate-200">
+                      ${formatPrice(market.price)}
+                    </td>
 
-                      <td>{formatPrice(price)}</td>
+                    <td
+                      className={`py-4 pr-4 text-right font-semibold tabular-nums ${
+                        market.change >= 0
+                          ? "text-cyan-300"
+                          : "text-rose-400"
+                      }`}
+                    >
+                      {formatPercent(market.change)}
+                    </td>
 
-                      <td
-                        className={
-                          change >= 0
-                            ? "font-semibold text-emerald-400"
-                            : "font-semibold text-rose-400"
-                        }
-                      >
-                        {change >= 0 ? "+" : ""}
-                        {change.toFixed(2)}%
-                      </td>
-
-                      <td>{formatVolume(volume)}</td>
-                    </tr>
-                  );
-                })}
+                    <td className="py-4 text-right tabular-nums text-slate-400">
+                      ${formatVolume(market.volume)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         )}
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border border-indigo-500/20 bg-[#10132b] p-5">
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-lg font-bold text-white">
-              Forex Exchange Rates
+              Forex Reference Rates
             </h3>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Base currency: USD
+            <p className="mt-1 text-xs text-slate-500">
+              USD-based currency reference rates
             </p>
           </div>
 
-          <span className="text-xs text-emerald-400">
-            {statusLabel(forexStatus)}
-          </span>
+          <StatusIndicator status={forexStatus} label="Data source" />
         </div>
 
-        {forexStatus === "loading" && !forex && (
-          <p className="text-sm text-slate-400">
-            Loading forex exchange rates...
-          </p>
-        )}
-
         {forexError && (
-          <p className="mb-4 text-sm text-rose-400" role="alert">
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300"
+          >
             {forexError}
-          </p>
-        )}
-
-        {forex && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {FOREX_CURRENCIES.map((currency) => {
-              const rate = forex.rates[currency];
-
-              return (
-                <div
-                  key={currency}
-                  className="rounded-xl border border-white/10 bg-white/[0.03] p-4"
-                >
-                  <p className="text-xs font-semibold text-slate-400">
-                    USD / {currency}
-                  </p>
-
-                  <p className="mt-2 text-xl font-bold text-white">
-                    {typeof rate === "number"
-                      ? formatPrice(rate)
-                      : "Unavailable"}
-                  </p>
-                </div>
-              );
-            })}
+            {forex.length > 0 && (
+              <span className="block mt-1 text-xs text-slate-400">
+                Showing previously received data.
+              </span>
+            )}
           </div>
         )}
 
-        <p className="mt-5 text-xs leading-6 text-slate-500">
-          Forex exchange rates may not represent executable broker
-          quotes. Provider availability, update frequency and data
-          accuracy may vary.
+        {forex.length === 0 ? (
+          <div className="rounded-xl border border-white/5 bg-[#151936] p-8 text-center">
+            <p className="text-sm text-slate-400">
+              {forexStatus === "loading"
+                ? "Connecting to the forex reference-rate source..."
+                : "Forex reference rates are currently unavailable."}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {forex.map((market) => (
+              <div
+                key={market.symbol}
+                className="rounded-xl border border-indigo-400/10 bg-gradient-to-br from-[#171b3b] to-[#121a35] p-4"
+              >
+                <p className="text-sm font-semibold text-slate-300">
+                  USD / {market.symbol}
+                </p>
+
+                <p className="mt-2 text-xl font-bold tabular-nums text-white">
+                  {formatPrice(market.rate)}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Reference rate
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="mt-4 text-xs leading-relaxed text-slate-500">
+          These are USD-based reference exchange rates, not guaranteed
+          executable broker quotes or live trading prices. Actual forex
+          trading rates may differ.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-cyan-500/10 bg-cyan-500/5 p-4">
+        <p className="text-xs leading-relaxed text-slate-400">
+          <span className="font-semibold text-cyan-300">
+            Data transparency:
+          </span>{" "}
+          Cryptocurrency prices and forex reference rates are retrieved
+          from their respective external data sources. This component
+          displays raw market data only. It does not generate or display
+          trading signals.
         </p>
       </div>
     </section>
   );
-      }
-          
+}
