@@ -3,16 +3,11 @@
 const nextConfig = {
   reactStrictMode: true,
 
-  output: "export",
-
-  basePath:
-    process.env.NODE_ENV === "production"
-      ? "/UNIVERSAL-TRADING-INTELLIGENCE-SYSTEM"
-      : "",
-
+  // Vercel deployment at the domain root.
+  // No GitHub Pages basePath or static export.
   images: {
     unoptimized: true,
   },
 };
 
-export default nextConfig; 
+export default nextConfig;
