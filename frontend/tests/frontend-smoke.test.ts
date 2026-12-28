@@ -1,3 +1,4 @@
+
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -85,7 +86,8 @@ describe("UTIS frontend smoke tests", () => {
     expect(page).toContain("Nothing on");
     expect(page).toContain("guarantees profitability");
   });
-    it("defines valid English-language page metadata and viewport", () => {
+
+  it("defines valid English-language page metadata and viewport", () => {
     const layout = readFrontendFile("app/layout.tsx");
 
     expect(layout).toMatch(
@@ -108,7 +110,7 @@ describe("UTIS frontend smoke tests", () => {
     expect(layout).toContain("<SiteFooter />");
   });
 
-  it("loads the global stylesheet", () => {
+  it("loads the global stylesheet and Tailwind layers", () => {
     const layout = readFrontendFile("app/layout.tsx");
     const stylesheet = readFrontendFile("app/globals.css");
 
@@ -118,12 +120,22 @@ describe("UTIS frontend smoke tests", () => {
     expect(stylesheet).toContain("@tailwind utilities");
   });
 
-  it("keeps the production static export configuration", () => {
+  it("uses the Vercel-compatible Next.js configuration", () => {
     const config = readFrontendFile("next.config.mjs");
 
-    expect(config).toContain('output: "export"');
-    expect(config).toContain("basePath:");
+    expect(config).toContain("reactStrictMode: true");
     expect(config).toContain("images:");
     expect(config).toContain("unoptimized: true");
+
+    // Vercel serves the application from the domain root.
+    // GitHub Pages static-export settings must not be present.
+    expect(config).not.toMatch(/^\s*output\s*:/m);
+    expect(config).not.toMatch(/^\s*basePath\s*:/m);
+  });
+
+  it("includes the frontend application in Tailwind scanning paths", () => {
+    const config = readFrontendFile("tailwind.config.ts");
+
+    expect(config).toContain("./app/**/*.{js,ts,jsx,tsx,mdx}");
   });
 });
