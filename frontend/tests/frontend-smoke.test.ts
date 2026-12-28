@@ -39,7 +39,7 @@ describe("UTIS frontend smoke tests", () => {
     expect(page).toContain("Two markets. One intelligence workspace.");
     expect(page).toContain("Live Market Overview");
     expect(page).toContain("Signal Intelligence");
-    expect(page).toContain("Your Intelligence Workspace");
+    expect(page).toContain("UTIS Workspace");
     expect(page).toContain("System Modules");
   });
 
