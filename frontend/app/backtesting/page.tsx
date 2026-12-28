@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 
 type MarketType = "CRYPTO" | "FOREX";
@@ -64,6 +65,12 @@ const FOREX_ASSETS = [
   "USDCHF",
 ];
 
+const inputClass =
+  "w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-400/50 focus:ring-2 focus:ring-cyan-400/10";
+
+const labelClass =
+  "mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400";
+
 export default function BacktestingPage() {
   const [market, setMarket] = useState<MarketType>("CRYPTO");
   const [strategyId, setStrategyId] = useState("trend-pullback");
@@ -76,9 +83,7 @@ export default function BacktestingPage() {
   const [commission, setCommission] = useState("0.1");
   const [slippage, setSlippage] = useState("0.05");
   const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState<
-    "error" | "info"
-  >("info");
+  const [messageType, setMessageType] = useState<"error" | "info">("info");
 
   const availableAssets =
     market === "CRYPTO" ? CRYPTO_ASSETS : FOREX_ASSETS;
@@ -98,9 +103,7 @@ export default function BacktestingPage() {
 
   function changeMarket(nextMarket: MarketType) {
     setMarket(nextMarket);
-    setSymbol(
-      nextMarket === "CRYPTO" ? "BTCUSDT" : "EURUSD"
-    );
+    setSymbol(nextMarket === "CRYPTO" ? "BTCUSDT" : "EURUSD");
 
     const firstStrategy = STRATEGIES.find((strategy) =>
       strategy.markets.includes(nextMarket)
@@ -165,7 +168,7 @@ export default function BacktestingPage() {
     return true;
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!validateConfiguration()) {
@@ -181,13 +184,14 @@ export default function BacktestingPage() {
   return (
     <main className="min-h-screen bg-[#080b14] px-4 py-8 text-white sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-7xl">
-
-        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1a2940] via-[#111827] to-[#0c1220] p-6 sm:p-10">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
+        {/* HERO */}
+        <section className="relative overflow-hidden rounded-3xl border border-violet-400/15 bg-gradient-to-br from-[#211b48] via-[#111827] to-[#0c1220] p-6 shadow-2xl shadow-violet-950/20 sm:p-10">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-violet-500/15 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
 
           <div className="relative">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+              <span className="rounded-full border border-violet-400/25 bg-violet-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-violet-300">
                 Research Environment
               </span>
 
@@ -197,7 +201,7 @@ export default function BacktestingPage() {
             </div>
 
             <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">
-              Backtesting Lab
+              Backtesting <span className="text-cyan-300">Lab</span>
             </h1>
 
             <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
@@ -210,14 +214,14 @@ export default function BacktestingPage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="/strategies"
-                className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+                className="rounded-xl border border-violet-400/25 bg-violet-400/10 px-5 py-3 text-sm font-semibold text-violet-200 transition hover:border-violet-300/50 hover:bg-violet-400/15"
               >
                 Strategy Library
               </Link>
 
               <Link
                 href="/performance-reports"
-                className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                className="rounded-xl bg-gradient-to-r from-violet-500 to-blue-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-950/30 transition hover:brightness-110"
               >
                 Performance Reports
               </Link>
@@ -225,12 +229,13 @@ export default function BacktestingPage() {
           </div>
         </section>
 
+        {/* SUMMARY */}
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           <article className="rounded-2xl border border-white/10 bg-[#111827] p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Supported Markets
             </p>
-            <p className="mt-3 text-2xl font-black">02</p>
+            <p className="mt-3 text-2xl font-black text-cyan-300">02</p>
             <p className="mt-2 text-xs text-slate-500">
               Crypto and Forex
             </p>
@@ -240,7 +245,7 @@ export default function BacktestingPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Strategy Catalogue
             </p>
-            <p className="mt-3 text-2xl font-black">
+            <p className="mt-3 text-2xl font-black text-violet-300">
               {STRATEGIES.length}
             </p>
             <p className="mt-2 text-xs text-slate-500">
@@ -261,11 +266,11 @@ export default function BacktestingPage() {
           </article>
         </section>
 
+        {/* CONFIGURATION */}
         <section className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-
           <div className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7">
             <div className="border-b border-white/10 pb-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 Test Configuration
               </p>
 
@@ -280,36 +285,33 @@ export default function BacktestingPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-
+              {/* MARKET */}
               <div>
-                <label className="mb-3 block text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Select Market
-                </label>
+                <label className={labelClass}>Select Market</label>
 
                 <div className="grid grid-cols-2 gap-3">
-                  {(["CRYPTO", "FOREX"] as MarketType[]).map(
-                    (item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => changeMarket(item)}
-                        aria-pressed={market === item}
-                        className={`rounded-xl border p-4 text-sm font-bold transition ${
-                          market === item
-                            ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
-                            : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.06]"
-                        }`}
-                      >
-                        {item === "CRYPTO" ? "Crypto Market" : "Forex Market"}
-                      </button>
-                    )
-                  )}
+                  {(["CRYPTO", "FOREX"] as MarketType[]).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => changeMarket(item)}
+                      aria-pressed={market === item}
+                      className={`rounded-xl border p-4 text-sm font-bold transition ${
+                        market === item
+                          ? "border-cyan-400/40 bg-gradient-to-r from-violet-500/15 to-cyan-400/10 text-cyan-200 shadow-lg shadow-cyan-950/10"
+                          : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-violet-400/30 hover:bg-white/[0.06]"
+                      }`}
+                    >
+                      {item === "CRYPTO" ? "Crypto Market" : "Forex Market"}
+                    </button>
+                  ))}
                 </div>
               </div>
 
+              {/* PRIMARY SETTINGS */}
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="strategy" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <label htmlFor="strategy" className={labelClass}>
                     Strategy
                   </label>
 
@@ -317,7 +319,7 @@ export default function BacktestingPage() {
                     id="strategy"
                     value={strategyId}
                     onChange={(event) => setStrategyId(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                    className={inputClass}
                   >
                     {availableStrategies.map((strategy) => (
                       <option key={strategy.id} value={strategy.id}>
@@ -332,7 +334,7 @@ export default function BacktestingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="asset" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <label htmlFor="asset" className={labelClass}>
                     Trading Instrument
                   </label>
 
@@ -340,7 +342,7 @@ export default function BacktestingPage() {
                     id="asset"
                     value={symbol}
                     onChange={(event) => setSymbol(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                    className={inputClass}
                   >
                     {availableAssets.map((asset) => (
                       <option key={asset} value={asset}>
@@ -351,7 +353,7 @@ export default function BacktestingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="timeframe" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <label htmlFor="timeframe" className={labelClass}>
                     Timeframe
                   </label>
 
@@ -359,7 +361,7 @@ export default function BacktestingPage() {
                     id="timeframe"
                     value={timeframe}
                     onChange={(event) => setTimeframe(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                    className={inputClass}
                   >
                     {TIMEFRAMES.map((item) => (
                       <option key={item} value={item}>
@@ -370,7 +372,7 @@ export default function BacktestingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="capital" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <label htmlFor="capital" className={labelClass}>
                     Initial Capital (USD)
                   </label>
 
@@ -381,12 +383,12 @@ export default function BacktestingPage() {
                     step="any"
                     value={capital}
                     onChange={(event) => setCapital(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="start-date" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <label htmlFor="start-date" className={labelClass}>
                     Start Date
                   </label>
 
@@ -395,12 +397,12 @@ export default function BacktestingPage() {
                     type="date"
                     value={startDate}
                     onChange={(event) => setStartDate(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="end-date" className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <label htmlFor="end-date" className={labelClass}>
                     End Date
                   </label>
 
@@ -409,11 +411,12 @@ export default function BacktestingPage() {
                     type="date"
                     value={endDate}
                     onChange={(event) => setEndDate(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
+              {/* RISK SETTINGS */}
               <div className="border-t border-white/10 pt-6">
                 <h3 className="text-sm font-bold text-white">
                   Risk and Execution Settings
@@ -426,7 +429,7 @@ export default function BacktestingPage() {
 
                 <div className="mt-5 grid gap-5 sm:grid-cols-3">
                   <div>
-                    <label htmlFor="risk" className="mb-2 block text-xs font-semibold text-slate-400">
+                    <label htmlFor="risk" className={labelClass}>
                       Risk Per Trade (%)
                     </label>
 
@@ -438,12 +441,12 @@ export default function BacktestingPage() {
                       step="any"
                       value={riskPercent}
                       onChange={(event) => setRiskPercent(event.target.value)}
-                      className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                      className={inputClass}
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="commission" className="mb-2 block text-xs font-semibold text-slate-400">
+                    <label htmlFor="commission" className={labelClass}>
                       Commission (%)
                     </label>
 
@@ -455,12 +458,12 @@ export default function BacktestingPage() {
                       step="any"
                       value={commission}
                       onChange={(event) => setCommission(event.target.value)}
-                      className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                      className={inputClass}
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="slippage" className="mb-2 block text-xs font-semibold text-slate-400">
+                    <label htmlFor="slippage" className={labelClass}>
                       Slippage (%)
                     </label>
 
@@ -472,12 +475,13 @@ export default function BacktestingPage() {
                       step="any"
                       value={slippage}
                       onChange={(event) => setSlippage(event.target.value)}
-                      className="w-full rounded-xl border border-white/10 bg-[#0b1220] p-3 text-sm text-white outline-none focus:border-emerald-400/50"
+                      className={inputClass}
                     />
                   </div>
                 </div>
               </div>
 
+              {/* VALIDATION MESSAGE */}
               {message && (
                 <div
                   role="status"
@@ -493,7 +497,7 @@ export default function BacktestingPage() {
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-emerald-400 px-5 py-4 text-sm font-black text-slate-950 transition hover:bg-emerald-300"
+                className="w-full rounded-xl bg-gradient-to-r from-violet-500 via-blue-500 to-cyan-500 px-5 py-4 text-sm font-black text-white shadow-lg shadow-violet-950/30 transition hover:brightness-110"
               >
                 Validate Backtest Configuration
               </button>
@@ -505,9 +509,10 @@ export default function BacktestingPage() {
             </form>
           </div>
 
+          {/* SIDEBAR */}
           <aside className="space-y-5">
-            <section className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <section className="rounded-2xl border border-violet-400/15 bg-[#111827] p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 Selected Strategy
               </p>
 
@@ -515,36 +520,24 @@ export default function BacktestingPage() {
                 {selectedStrategy?.name ?? "No strategy selected"}
               </h3>
 
-              <span className="mt-3 inline-flex rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-300">
+              <span className="mt-3 inline-flex rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-300">
                 {selectedStrategy?.status ?? "Unavailable"}
               </span>
 
               <div className="mt-5 border-t border-white/10 pt-4">
-                <p className="text-xs text-slate-500">
-                  Market
-                </p>
-                <p className="mt-1 text-sm font-semibold">
-                  {market}
-                </p>
+                <p className="text-xs text-slate-500">Market</p>
+                <p className="mt-1 text-sm font-semibold">{market}</p>
 
-                <p className="mt-4 text-xs text-slate-500">
-                  Instrument
-                </p>
-                <p className="mt-1 text-sm font-semibold">
-                  {symbol}
-                </p>
+                <p className="mt-4 text-xs text-slate-500">Instrument</p>
+                <p className="mt-1 text-sm font-semibold">{symbol}</p>
 
-                <p className="mt-4 text-xs text-slate-500">
-                  Timeframe
-                </p>
-                <p className="mt-1 text-sm font-semibold">
-                  {timeframe}
-                </p>
+                <p className="mt-4 text-xs text-slate-500">Timeframe</p>
+                <p className="mt-1 text-sm font-semibold">{timeframe}</p>
               </div>
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 Research Workflow
               </p>
 
@@ -557,7 +550,7 @@ export default function BacktestingPage() {
                   ["05", "Review and validate results"],
                 ].map(([number, label]) => (
                   <div key={number} className="flex gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/5 text-xs font-bold text-emerald-300">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-violet-400/15 bg-violet-400/10 text-xs font-bold text-cyan-300">
                       {number}
                     </span>
 
@@ -568,7 +561,7 @@ export default function BacktestingPage() {
                 ))}
               </div>
             </section>
-            
+
             <section className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5">
               <h3 className="text-sm font-bold text-amber-300">
                 Engine Integration Notice
@@ -583,11 +576,11 @@ export default function BacktestingPage() {
             </section>
           </aside>
         </section>
-
+        {/* RESULTS WORKSPACE */}
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 Results Workspace
               </p>
 
@@ -600,9 +593,8 @@ export default function BacktestingPage() {
               Awaiting Engine Integration
             </span>
           </div>
-
-          <div className="mt-6 rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-2xl text-slate-400">
+          <div className="mt-6 rounded-xl border border-dashed border-violet-400/20 bg-gradient-to-br from-violet-500/[0.04] to-cyan-400/[0.03] p-8 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-400/10 text-2xl text-cyan-300">
               ↗
             </div>
 
@@ -617,9 +609,8 @@ export default function BacktestingPage() {
               and report API are integrated.
             </p>
           </div>
-
-          </section>
-
+        </section>
+        {/* DISCLAIMER */}
         <footer className="mt-8 border-t border-white/10 py-6 text-center">
           <p className="text-xs leading-6 text-slate-500">
             Backtesting involves historical simulations and
@@ -633,4 +624,3 @@ export default function BacktestingPage() {
     </main>
   );
 }
-        
