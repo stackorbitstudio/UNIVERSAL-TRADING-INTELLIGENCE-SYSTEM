@@ -15,19 +15,19 @@ const marketStats = [
     label: "Crypto Pairs",
     value: "05",
     detail: "Selected USDT markets",
-    accent: "text-emerald-400",
+    accent: "text-cyan-300",
   },
   {
     label: "Forex References",
     value: "06",
     detail: "Selected currency rates",
-    accent: "text-sky-400",
+    accent: "text-violet-300",
   },
   {
     label: "Market Categories",
     value: "02",
     detail: "Crypto and Forex",
-    accent: "text-violet-400",
+    accent: "text-blue-300",
   },
 ];
 
@@ -38,7 +38,8 @@ const marketFeatures = [
     description:
       "Explore selected digital asset trading pairs and their available 24-hour market statistics.",
     tag: "Digital assets",
-    color: "border-emerald-400/20",
+    color: "border-cyan-400/20",
+    glow: "from-cyan-500/10",
   },
   {
     number: "02",
@@ -46,28 +47,28 @@ const marketFeatures = [
     description:
       "Review selected currency exchange reference rates with USD as the base currency.",
     tag: "Currency markets",
-    color: "border-sky-400/20",
+    color: "border-violet-400/20",
+    glow: "from-violet-500/10",
   },
 ];
 
 export default function MarketsPage() {
   return (
-    <main className="min-h-screen bg-[#080b14] text-white">
+    <main className="min-h-screen bg-[#050510] text-white">
       <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-12">
-        {/* Page introduction */}
-        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#14251f] via-[#111827] to-[#111827] p-6 sm:p-9 lg:p-12">
-          <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-violet-500/10 blur-3xl" />
+        <section className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#151333] via-[#10152d] to-[#090b1c] p-6 sm:p-9 lg:p-12">
+          <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
 
           <div className="relative z-10 max-w-4xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
               UTIS Market Intelligence
             </div>
 
             <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
               Explore the
-              <span className="block bg-gradient-to-r from-emerald-300 to-teal-400 bg-clip-text text-transparent">
+              <span className="block bg-gradient-to-r from-violet-300 via-blue-300 to-cyan-300 bg-clip-text text-transparent">
                 Global Markets.
               </span>
             </h1>
@@ -82,12 +83,10 @@ export default function MarketsPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="#live-market"
-                className="inline-flex items-center justify-center rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-500 to-blue-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-950/30 transition hover:brightness-110"
               >
                 Explore Live Data
-                <span className="ml-2" aria-hidden="true">
-                  →
-                </span>
+                <span className="ml-2" aria-hidden="true">→</span>
               </Link>
 
               <Link
@@ -116,11 +115,10 @@ export default function MarketsPage() {
           </div>
         </section>
 
-        {/* Market category cards */}
         <section className="mt-10">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
                 Market Coverage
               </p>
               <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
@@ -136,7 +134,7 @@ export default function MarketsPage() {
             {marketFeatures.map((feature) => (
               <article
                 key={feature.number}
-                className={`rounded-2xl border ${feature.color} bg-[#111827] p-6 transition hover:bg-[#151f30] sm:p-7`}
+                className={`rounded-2xl border ${feature.color} bg-gradient-to-br ${feature.glow} to-[#101329] p-6 transition hover:border-white/20 sm:p-7`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold tracking-[0.2em] text-slate-500">
@@ -150,7 +148,6 @@ export default function MarketsPage() {
                 <h3 className="mt-6 text-xl font-bold text-white">
                   {feature.title}
                 </h3>
-
                 <p className="mt-3 max-w-lg text-sm leading-7 text-slate-400">
                   {feature.description}
                 </p>
@@ -159,10 +156,9 @@ export default function MarketsPage() {
           </div>
         </section>
 
-        {/* Market directory */}
         <section id="market-directory" className="mt-12 scroll-mt-24">
           <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
               Instrument Directory
             </p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
@@ -177,10 +173,9 @@ export default function MarketsPage() {
           <MarketFilters />
         </section>
 
-        {/* Live market data */}
         <section id="live-market" className="mt-12 scroll-mt-24">
           <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
               Market Data Center
             </p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
@@ -195,7 +190,6 @@ export default function MarketsPage() {
           <LiveMarket />
         </section>
 
-        {/* Information and limitations */}
         <section className="mt-10 rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-5 sm:p-6">
           <div className="flex items-start gap-3">
             <span
@@ -204,12 +198,10 @@ export default function MarketsPage() {
             >
               !
             </span>
-
             <div>
               <h2 className="text-sm font-bold text-amber-300">
                 Market Data & Risk Information
               </h2>
-
               <p className="mt-2 text-xs leading-6 text-slate-400 sm:text-sm">
                 Market information depends on external providers
                 and may be delayed, incomplete or unavailable.
@@ -230,7 +222,7 @@ export default function MarketsPage() {
           <span>UTIS · Universal Trading Intelligence System</span>
           <Link
             href="/"
-            className="font-semibold text-emerald-400 transition hover:text-emerald-300"
+            className="font-semibold text-cyan-300 transition hover:text-blue-300"
           >
             Back to Dashboard ↑
           </Link>
