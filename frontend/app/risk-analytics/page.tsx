@@ -118,7 +118,10 @@ export default function RiskAnalyticsPage() {
 
   const visibleExposure = exposureRows.filter((row) => {
     if (marketScope === "ALL") return true;
-    return row.market === marketScope || row.market === "All markets";
+    return (
+      row.market.toUpperCase() === marketScope ||
+      row.market === "All markets"
+    );
   });
 
   function saveLocalSettings() {
@@ -138,11 +141,11 @@ export default function RiskAnalyticsPage() {
       <div className="mx-auto max-w-7xl space-y-8 px-5 py-10 sm:px-8 lg:py-14">
         <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#172238] via-[#111827] to-[#101323] p-6 sm:p-9">
           <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
 
           <div className="relative">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-violet-300">
                 UTIS Intelligence Suite
               </span>
               <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-300">
@@ -152,7 +155,7 @@ export default function RiskAnalyticsPage() {
 
             <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div className="max-w-3xl">
-                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-emerald-300">
+                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">
                   Capital Protection
                 </p>
                 <h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">
@@ -181,7 +184,7 @@ export default function RiskAnalyticsPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/performance-reports"
-                className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                className="rounded-xl bg-violet-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-violet-300"
               >
                 View Performance Reports
               </Link>
@@ -257,7 +260,7 @@ export default function RiskAnalyticsPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                   activeTab === tab.id
-                    ? "bg-emerald-400 text-slate-950"
+                    ? "bg-violet-400 text-slate-950"
                     : "text-slate-400 hover:bg-white/5 hover:text-white"
                 }`}
               >
@@ -305,9 +308,7 @@ export default function RiskAnalyticsPage() {
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-                <h3 className="font-bold text-white">
-                  Core Risk Metrics
-                </h3>
+                <h3 className="font-bold text-white">Core Risk Metrics</h3>
                 <p className="mt-1 text-sm text-slate-400">
                   Key measurements planned for the connected risk engine.
                 </p>
@@ -361,7 +362,7 @@ export default function RiskAnalyticsPage() {
                     onChange={(event) =>
                       setMarketScope(event.target.value as MarketScope)
                     }
-                    className="rounded-xl border border-white/10 bg-[#080b14] px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-400"
+                    className="rounded-xl border border-white/10 bg-[#080b14] px-4 py-2.5 text-sm text-white outline-none focus:border-violet-400"
                     aria-label="Filter exposure by market"
                   >
                     <option value="ALL">All Markets</option>
@@ -547,7 +548,7 @@ export default function RiskAnalyticsPage() {
                       onChange={(event) =>
                         updateSetting(setRiskLimit, event.target.value)
                       }
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-400"
                     />
                     <span className="mt-2 block text-xs text-slate-500">
                       Proposed maximum risk allocation.
@@ -567,7 +568,7 @@ export default function RiskAnalyticsPage() {
                       onChange={(event) =>
                         updateSetting(setMaxPositions, event.target.value)
                       }
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-400"
                     />
                     <span className="mt-2 block text-xs text-slate-500">
                       Proposed position-count limit.
@@ -587,7 +588,7 @@ export default function RiskAnalyticsPage() {
                       onChange={(event) =>
                         updateSetting(setDrawdownLimit, event.target.value)
                       }
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-400"
                     />
                     <span className="mt-2 block text-xs text-slate-500">
                       Proposed drawdown alert threshold.
@@ -599,7 +600,7 @@ export default function RiskAnalyticsPage() {
                   <button
                     type="button"
                     onClick={saveLocalSettings}
-                    className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                    className="rounded-xl bg-violet-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-violet-300"
                   >
                     Save Local Preview
                   </button>
@@ -607,7 +608,7 @@ export default function RiskAnalyticsPage() {
                   {settingsSaved && (
                     <span
                       role="status"
-                      className="text-sm font-medium text-emerald-300"
+                      className="text-sm font-medium text-violet-300"
                     >
                       Preview settings updated in this page.
                     </span>
@@ -676,7 +677,7 @@ export default function RiskAnalyticsPage() {
               },
             ].map((item) => (
               <div key={item.title}>
-                <h3 className="text-sm font-bold text-emerald-300">
+                <h3 className="text-sm font-bold text-cyan-300">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-xs leading-6 text-slate-400">
@@ -697,7 +698,7 @@ export default function RiskAnalyticsPage() {
             </p>
             <Link
               href="/markets"
-              className="text-sm font-semibold text-emerald-300 transition hover:text-emerald-200"
+              className="text-sm font-semibold text-cyan-300 transition hover:text-cyan-200"
             >
               Explore Markets →
             </Link>
