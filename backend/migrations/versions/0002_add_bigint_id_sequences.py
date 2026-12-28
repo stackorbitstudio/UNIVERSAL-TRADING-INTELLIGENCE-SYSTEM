@@ -27,16 +27,14 @@ def upgrade() -> None:
     for table in TABLES:
         sequence = f"{table}_id_seq"
 
-        op.execute(
-            f'CREATE SEQUENCE "{sequence}"'
-        )
+        op.execute(f'CREATE SEQUENCE "{sequence}"')
 
         op.execute(
             f'''
             ALTER TABLE "{table}"
             ALTER COLUMN "id"
-            SET DEFAULT nextval('" {sequence} "'::regclass)
-            '''.replace(f'" {sequence} "', f'"{sequence}"')
+            SET DEFAULT nextval('"{sequence}"'::regclass)
+            '''
         )
 
         op.execute(
@@ -58,7 +56,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Remove the sequences and their column defaults."""
+    """Remove sequence defaults and sequences."""
 
     for table in reversed(TABLES):
         sequence = f"{table}_id_seq"
@@ -70,7 +68,5 @@ def downgrade() -> None:
             '''
         )
 
-        op.execute(
-            f'DROP SEQUENCE "{sequence}"'
-        )
+        op.execute(f'DROP SEQUENCE "{sequence}"')
         
