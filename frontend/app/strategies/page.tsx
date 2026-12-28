@@ -1,4 +1,3 @@
-
 import SiteHeader from "../components/SiteHeader";
 import StrategyLibrary from "../components/StrategyLibrary";
 
@@ -14,8 +13,8 @@ export default function StrategiesPage() {
       <SiteHeader />
 
       <section className="mx-auto w-full max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-emerald-400/10 bg-[#111827] p-6 sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">
+        <div className="rounded-2xl border border-cyan-400/10 bg-gradient-to-br from-[#151a35] via-[#111827] to-[#111827] p-6 shadow-xl shadow-blue-950/10 sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400">
             Universal Trading Intelligence System
           </p>
 
@@ -42,4 +41,4 @@ export default function StrategiesPage() {
       </footer>
     </main>
   );
-      }
+}
