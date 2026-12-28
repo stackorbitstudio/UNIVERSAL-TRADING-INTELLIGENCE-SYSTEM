@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -130,6 +131,27 @@ const STRATEGIES: Strategy[] = [
   },
 ];
 
+function StatusBadge({ status }: { status: StrategyStatus }) {
+  const experimental = status === "experimental";
+
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold ${
+        experimental
+          ? "border-amber-400/20 bg-amber-400/10 text-amber-300"
+          : "border-slate-400/20 bg-slate-400/10 text-slate-300"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          experimental ? "bg-amber-400" : "bg-slate-400"
+        }`}
+      />
+      {experimental ? "Experimental" : "Planned"}
+    </span>
+  );
+}
+
 export default function StrategyDetailsPage() {
   const [selectedId, setSelectedId] = useState("trend-pullback");
 
@@ -156,22 +178,23 @@ export default function StrategyDetailsPage() {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-8 text-white sm:px-6 lg:px-8">
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#19243a] via-[#111827] to-[#10131d] p-6 sm:p-9">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#171b3a] via-[#111827] to-[#0b1420] p-6 sm:p-9">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-blue-500/[0.12] blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-cyan-500/[0.07] blur-3xl" />
 
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+            <span className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">
               Strategy Intelligence
             </span>
 
-            <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+            <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
               Validation Required
             </span>
           </div>
 
           <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">
-            Strategy Details
+            Strategy <span className="text-cyan-400">Details</span>
           </h1>
 
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
@@ -183,14 +206,14 @@ export default function StrategyDetailsPage() {
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
               href="/strategies"
-              className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-cyan-400/30 hover:bg-white/[0.08] hover:text-cyan-300"
             >
               Strategy Library
             </Link>
 
             <Link
               href="/backtesting"
-              className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+              className="rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-[#080b14] transition hover:bg-cyan-300"
             >
               Open Backtesting Lab
             </Link>
@@ -199,11 +222,11 @@ export default function StrategyDetailsPage() {
       </section>
 
       <section className="mt-6 grid gap-4 sm:grid-cols-3">
-        <article className="rounded-2xl border border-white/10 bg-[#111827] p-5">
+        <article className="rounded-2xl border border-white/[0.08] bg-[#111827] p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Listed Strategies
           </p>
-          <p className="mt-3 text-3xl font-black">
+          <p className="mt-3 text-3xl font-black text-white">
             {STRATEGIES.length}
           </p>
           <p className="mt-2 text-xs text-slate-500">
@@ -211,7 +234,7 @@ export default function StrategyDetailsPage() {
           </p>
         </article>
 
-        <article className="rounded-2xl border border-amber-400/20 bg-[#111827] p-5">
+        <article className="rounded-2xl border border-amber-400/15 bg-[#111827] p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Experimental
           </p>
@@ -223,7 +246,7 @@ export default function StrategyDetailsPage() {
           </p>
         </article>
 
-        <article className="rounded-2xl border border-white/10 bg-[#111827] p-5">
+        <article className="rounded-2xl border border-white/[0.08] bg-[#111827] p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Planned
           </p>
@@ -237,13 +260,13 @@ export default function StrategyDetailsPage() {
       </section>
 
       <section className="mt-8 grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="h-fit rounded-2xl border border-white/10 bg-[#111827] p-5">
+        <aside className="h-fit rounded-2xl border border-white/[0.08] bg-[#111827] p-5">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-cyan-400">
               Catalogue
             </p>
 
-            <h2 className="mt-2 text-lg font-bold">
+            <h2 className="mt-2 text-lg font-bold text-white">
               Select a strategy
             </h2>
 
@@ -267,8 +290,8 @@ export default function StrategyDetailsPage() {
                   aria-pressed={selected}
                   className={`w-full rounded-xl border p-4 text-left transition ${
                     selected
-                      ? "border-emerald-400/40 bg-emerald-400/10"
-                      : "border-white/10 bg-white/[0.02] hover:bg-white/[0.05]"
+                      ? "border-cyan-400/40 bg-cyan-400/[0.08] shadow-lg shadow-blue-950/20"
+                      : "border-white/[0.08] bg-white/[0.02] hover:border-blue-400/25 hover:bg-white/[0.05]"
                   }`}
                 >
                   <span className="block text-sm font-bold text-white">
@@ -279,16 +302,8 @@ export default function StrategyDetailsPage() {
                     {item.category}
                   </span>
 
-                  <span
-                    className={`mt-3 inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                      item.status === "experimental"
-                        ? "bg-amber-400/10 text-amber-300"
-                        : "bg-slate-400/10 text-slate-400"
-                    }`}
-                  >
-                    {item.status === "experimental"
-                      ? "Experimental"
-                      : "Planned"}
+                  <span className="mt-3 block">
+                    <StatusBadge status={item.status} />
                   </span>
                 </button>
               );
@@ -297,34 +312,26 @@ export default function StrategyDetailsPage() {
         </aside>
 
         <div className="min-w-0 space-y-6">
-          <section className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#111827] p-5 sm:p-7">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                <p className="text-xs font-bold uppercase tracking-wider text-cyan-400">
                   {strategy.category}
                 </p>
 
-                <h2 className="mt-3 text-2xl font-black sm:text-3xl">
+                <h2 className="mt-3 text-2xl font-black text-white sm:text-3xl">
                   {strategy.name}
                 </h2>
               </div>
 
-              <span
-                className={`rounded-full px-3 py-2 text-xs font-bold ${
-                  isExperimental
-                    ? "bg-amber-400/10 text-amber-300"
-                    : "bg-slate-400/10 text-slate-300"
-                }`}
-              >
-                {isExperimental ? "Experimental" : "Planned"}
-              </span>
+              <StatusBadge status={strategy.status} />
             </div>
 
             <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-400">
               {strategy.description}
             </p>
 
-            <div className="mt-6 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2">
+            <div className="mt-6 grid gap-4 border-t border-white/[0.08] pt-5 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Supported Markets
@@ -334,7 +341,7 @@ export default function StrategyDetailsPage() {
                   {strategy.markets.map((market) => (
                     <span
                       key={market}
-                      className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300"
+                      className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-300"
                     >
                       {market}
                     </span>
@@ -351,7 +358,7 @@ export default function StrategyDetailsPage() {
                   {strategy.timeframes.map((timeframe) => (
                     <span
                       key={timeframe}
-                      className="rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-300"
+                      className="rounded-lg border border-cyan-400/15 bg-cyan-400/[0.07] px-3 py-2 text-xs font-semibold text-cyan-300"
                     >
                       {timeframe}
                     </span>
@@ -361,8 +368,8 @@ export default function StrategyDetailsPage() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111827]">
-            <div className="flex flex-wrap gap-2 border-b border-white/10 p-3">
+          <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111827]">
+            <div className="flex flex-wrap gap-2 border-b border-white/[0.08] p-3">
               {[
                 { id: "overview", label: "Overview" },
                 { id: "methodology", label: "Methodology" },
@@ -379,10 +386,11 @@ export default function StrategyDetailsPage() {
                         | "validation"
                     )
                   }
+                  aria-pressed={activeTab === tab.id}
                   className={`rounded-lg px-4 py-2.5 text-xs font-bold transition ${
                     activeTab === tab.id
-                      ? "bg-emerald-400 text-slate-950"
-                      : "text-slate-400 hover:bg-white/5 hover:text-white"
+                      ? "bg-cyan-400 text-[#080b14]"
+                      : "text-slate-400 hover:bg-white/[0.05] hover:text-cyan-300"
                   }`}
                 >
                   {tab.label}
@@ -393,7 +401,7 @@ export default function StrategyDetailsPage() {
             <div className="p-5 sm:p-7">
               {activeTab === "overview" && (
                 <div>
-                  <h3 className="text-lg font-bold">
+                  <h3 className="text-lg font-bold text-white">
                     Strategy Overview
                   </h3>
 
@@ -410,7 +418,7 @@ export default function StrategyDetailsPage() {
                       {strategy.indicators.map((indicator) => (
                         <span
                           key={indicator}
-                          className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300"
+                          className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs text-slate-300"
                         >
                           {indicator}
                         </span>
@@ -422,7 +430,7 @@ export default function StrategyDetailsPage() {
 
               {activeTab === "methodology" && (
                 <div>
-                  <h3 className="text-lg font-bold">
+                  <h3 className="text-lg font-bold text-white">
                     Methodology
                   </h3>
 
@@ -430,7 +438,7 @@ export default function StrategyDetailsPage() {
                     {strategy.methodology}
                   </p>
 
-                  <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="mt-6 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       Methodology Components
                     </p>
@@ -441,7 +449,7 @@ export default function StrategyDetailsPage() {
                           key={indicator}
                           className="flex items-center gap-3 text-sm text-slate-300"
                         >
-                          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                          <span className="h-2 w-2 rounded-full bg-cyan-400" />
                           {indicator}
                         </li>
                       ))}
@@ -452,7 +460,7 @@ export default function StrategyDetailsPage() {
 
               {activeTab === "validation" && (
                 <div>
-                  <h3 className="text-lg font-bold">
+                  <h3 className="text-lg font-bold text-white">
                     Validation Status
                   </h3>
 
@@ -466,9 +474,9 @@ export default function StrategyDetailsPage() {
                     {strategy.considerations.map((item, index) => (
                       <div
                         key={item}
-                        className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4"
+                        className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-slate-300">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-cyan-400/20 bg-cyan-400/[0.08] text-xs font-bold text-cyan-300">
                           {index + 1}
                         </span>
 
@@ -483,7 +491,7 @@ export default function StrategyDetailsPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5">
+          <section className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-5">
             <h3 className="text-sm font-bold text-amber-300">
               Strategy Readiness Notice
             </h3>
@@ -499,7 +507,7 @@ export default function StrategyDetailsPage() {
         </div>
       </section>
 
-      <footer className="mt-8 border-t border-white/10 py-6 text-center">
+      <footer className="mt-8 border-t border-white/[0.08] py-6 text-center">
         <p className="text-xs leading-6 text-slate-500">
           UTIS is an analytical intelligence platform. Strategy
           information is provided for research and educational purposes
