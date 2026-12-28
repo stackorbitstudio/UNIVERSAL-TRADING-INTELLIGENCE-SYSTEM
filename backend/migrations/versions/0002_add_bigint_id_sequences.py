@@ -1,5 +1,5 @@
 
-"""Add automatic ID sequences to BigInteger primary keys.
+"""Ensure automatic ID sequences for BigInteger primary keys.
 
 Revision ID: 0002_bigint_id_sequences
 Revises: 0001_initial
@@ -22,12 +22,14 @@ TABLES = (
 
 
 def upgrade() -> None:
-    """Configure PostgreSQL sequences for BigInteger primary keys."""
+    """Ensure PostgreSQL ID sequences exist and are correctly configured."""
 
     for table in TABLES:
         sequence = f"{table}_id_seq"
 
-        op.execute(f'CREATE SEQUENCE "{sequence}"')
+        # The initial BIGINT primary-key migration may already have created
+        # this sequence through PostgreSQL's SERIAL-style autoincrement.
+        op.execute(f'CREATE SEQUENCE IF NOT EXISTS "{sequence}"')
 
         op.execute(
             f'''
@@ -47,7 +49,7 @@ def upgrade() -> None:
         op.execute(
             f'''
             SELECT setval(
-                '"{sequence}"',
+                '"{sequence}"'::regclass,
                 COALESCE((SELECT MAX(id) FROM "{table}"), 0) + 1,
                 false
             )
@@ -56,17 +58,25 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Remove sequence defaults and sequences."""
+    """Restore the original automatic ID defaults without deleting sequences."""
 
-    for table in reversed(TABLES):
+    for table in TABLES:
         sequence = f"{table}_id_seq"
 
+        # These sequences are also created by the initial BIGINT primary-key
+        # schema. Keep them intact when reverting this configuration revision.
         op.execute(
             f'''
             ALTER TABLE "{table}"
-            ALTER COLUMN "id" DROP DEFAULT
+            ALTER COLUMN "id"
+            SET DEFAULT nextval('"{sequence}"'::regclass)
             '''
         )
 
-        op.execute(f'DROP SEQUENCE "{sequence}"')
+        op.execute(
+            f'''
+            ALTER SEQUENCE "{sequence}"
+            OWNED BY "{table}"."id"
+            '''
+        )
         
