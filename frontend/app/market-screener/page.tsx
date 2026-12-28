@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 
 type MarketCategory = "crypto" | "forex";
+type CategoryFilter = "all" | MarketCategory;
+type SortOrder = "az" | "za";
 
 type Instrument = {
   symbol: string;
@@ -51,46 +53,46 @@ const instruments: Instrument[] = [
     description: "XRP quoted against Tether",
   },
   {
-    symbol: "USD/EUR",
-    name: "US Dollar / Euro",
+    symbol: "EUR/USD",
+    name: "Euro / US Dollar",
     category: "forex",
-    quote: "EUR",
-    description: "USD-based exchange reference",
+    quote: "USD",
+    description: "Euro quoted against US Dollar",
   },
   {
-    symbol: "USD/GBP",
-    name: "US Dollar / British Pound",
+    symbol: "GBP/USD",
+    name: "British Pound / US Dollar",
     category: "forex",
-    quote: "GBP",
-    description: "USD-based exchange reference",
+    quote: "USD",
+    description: "British Pound quoted against US Dollar",
   },
   {
     symbol: "USD/JPY",
     name: "US Dollar / Japanese Yen",
     category: "forex",
     quote: "JPY",
-    description: "USD-based exchange reference",
+    description: "US Dollar quoted against Japanese Yen",
   },
   {
     symbol: "USD/CHF",
     name: "US Dollar / Swiss Franc",
     category: "forex",
     quote: "CHF",
-    description: "USD-based exchange reference",
+    description: "US Dollar quoted against Swiss Franc",
   },
   {
-    symbol: "USD/AUD",
-    name: "US Dollar / Australian Dollar",
+    symbol: "AUD/USD",
+    name: "Australian Dollar / US Dollar",
     category: "forex",
-    quote: "AUD",
-    description: "USD-based exchange reference",
+    quote: "USD",
+    description: "Australian Dollar quoted against US Dollar",
   },
   {
     symbol: "USD/CAD",
     name: "US Dollar / Canadian Dollar",
     category: "forex",
     quote: "CAD",
-    description: "USD-based exchange reference",
+    description: "US Dollar quoted against Canadian Dollar",
   },
 ];
 
@@ -100,9 +102,9 @@ function categoryLabel(category: MarketCategory): string {
 
 export default function MarketScreenerPage() {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState<CategoryFilter>("all");
   const [quote, setQuote] = useState("");
-  const [sort, setSort] = useState("az");
+  const [sort, setSort] = useState<SortOrder>("az");
 
   const cryptoCount = instruments.filter(
     (item) => item.category === "crypto"
@@ -150,19 +152,21 @@ export default function MarketScreenerPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#080b14] text-white">
+    <main className="min-h-screen bg-[#050510] text-white">
       <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-12">
-        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#172033] via-[#111827] to-[#101b1a] p-6 sm:p-9 lg:p-12">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-violet-500/10 blur-3xl" />
+        <section className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#151333] via-[#10152d] to-[#090b1c] p-6 sm:p-9 lg:p-12">
+          <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
 
           <div className="relative z-10 max-w-4xl">
-            <span className="inline-flex items-center rounded-full border border-violet-400/20 bg-violet-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-violet-300">
+            <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
               Advanced Market Discovery
             </span>
 
             <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
               Market
-              <span className="block bg-gradient-to-r from-violet-300 to-emerald-300 bg-clip-text text-transparent">
+              <span className="block bg-gradient-to-r from-violet-300 via-blue-300 to-cyan-300 bg-clip-text text-transparent">
                 Screener.
               </span>
             </h1>
@@ -176,14 +180,14 @@ export default function MarketScreenerPage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="#screener"
-                className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-500 to-blue-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-950/30 transition hover:brightness-110"
               >
                 Open Screener ↓
               </Link>
 
               <Link
                 href="/markets"
-                className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+                className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 Market Overview
               </Link>
@@ -192,11 +196,11 @@ export default function MarketScreenerPage() {
         </section>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/10 bg-[#111827] p-5">
+          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Listed Instruments
             </p>
-            <p className="mt-3 text-3xl font-black text-white">
+            <p className="mt-3 text-3xl font-black text-cyan-300">
               {instruments.length.toString().padStart(2, "0")}
             </p>
             <p className="mt-1 text-xs text-slate-400">
@@ -204,11 +208,11 @@ export default function MarketScreenerPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-400/15 bg-[#111827] p-5">
+          <div className="rounded-2xl border border-violet-400/15 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Cryptocurrency
             </p>
-            <p className="mt-3 text-3xl font-black text-emerald-400">
+            <p className="mt-3 text-3xl font-black text-violet-300">
               {cryptoCount.toString().padStart(2, "0")}
             </p>
             <p className="mt-1 text-xs text-slate-400">
@@ -216,25 +220,25 @@ export default function MarketScreenerPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-sky-400/15 bg-[#111827] p-5">
+          <div className="rounded-2xl border border-cyan-400/15 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Forex References
             </p>
-            <p className="mt-3 text-3xl font-black text-sky-400">
+            <p className="mt-3 text-3xl font-black text-cyan-300">
               {forexCount.toString().padStart(2, "0")}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              USD-based currency references
+              Selected currency pairs
             </p>
           </div>
         </section>
 
         <section id="screener" className="mt-12 scroll-mt-24">
           <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
               Instrument Discovery
             </p>
-            <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               Screen the Market
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">
@@ -242,7 +246,7 @@ export default function MarketScreenerPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7">
+          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-5 sm:p-7">
             <div className="grid gap-5 lg:grid-cols-2">
               <div>
                 <label
@@ -258,7 +262,7 @@ export default function MarketScreenerPage() {
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search Bitcoin, BTC, EUR..."
-                  className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-400"
+                  className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b1b] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10"
                 />
               </div>
 
@@ -273,8 +277,10 @@ export default function MarketScreenerPage() {
                   id="market-category"
                   name="category"
                   value={category}
-                  onChange={(event) => setCategory(event.target.value)}
-                  className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                  onChange={(event) =>
+                    setCategory(event.target.value as CategoryFilter)
+                  }
+                  className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b1b] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400/60"
                 >
                   <option value="all">All Markets</option>
                   <option value="crypto">Cryptocurrency</option>
@@ -294,7 +300,7 @@ export default function MarketScreenerPage() {
                   name="quote"
                   value={quote}
                   onChange={(event) => setQuote(event.target.value)}
-                  className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                  className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b1b] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400/60"
                 >
                   <option value="">All quote currencies</option>
                   {quoteCurrencies.map((currency) => (
@@ -316,8 +322,10 @@ export default function MarketScreenerPage() {
                   id="market-sort"
                   name="sort"
                   value={sort}
-                  onChange={(event) => setSort(event.target.value)}
-                  className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                  onChange={(event) =>
+                    setSort(event.target.value as SortOrder)
+                  }
+                  className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b1b] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400/60"
                 >
                   <option value="az">Symbol: A to Z</option>
                   <option value="za">Symbol: Z to A</option>
@@ -329,12 +337,12 @@ export default function MarketScreenerPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-slate-300 transition hover:bg-white/10"
+                className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:bg-white/10"
               >
                 Reset Filters
               </button>
 
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500" aria-live="polite">
                 Results update instantly as filters change.
               </p>
             </div>
@@ -344,20 +352,23 @@ export default function MarketScreenerPage() {
         <section className="mt-10">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
                 Screener Results
               </p>
-              <h2 className="mt-2 text-2xl font-bold">
+              <h2 className="mt-2 text-2xl font-bold tracking-tight">
                 Available Instruments
               </h2>
             </div>
 
-            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300">
+            <span
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300"
+              aria-live="polite"
+            >
               {filteredInstruments.length} of {instruments.length} instruments
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111827]">
+          <div className="overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#11152b] to-[#0b0e20]">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[650px] text-left text-sm">
                 <thead className="bg-white/[0.03]">
@@ -381,7 +392,7 @@ export default function MarketScreenerPage() {
                   {filteredInstruments.map((instrument) => (
                     <tr
                       key={instrument.symbol}
-                      className="transition hover:bg-white/[0.03]"
+                      className="transition hover:bg-cyan-400/[0.03]"
                     >
                       <td className="px-5 py-4">
                         <p className="font-bold text-white">
@@ -396,8 +407,8 @@ export default function MarketScreenerPage() {
                         <span
                           className={`inline-flex rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${
                             instrument.category === "crypto"
-                              ? "bg-emerald-400/10 text-emerald-300"
-                              : "bg-sky-400/10 text-sky-300"
+                              ? "bg-violet-400/10 text-violet-300"
+                              : "bg-cyan-400/10 text-cyan-300"
                           }`}
                         >
                           {categoryLabel(instrument.category)}
@@ -428,7 +439,7 @@ export default function MarketScreenerPage() {
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="mt-4 text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+                          className="mt-4 text-sm font-semibold text-cyan-300 transition hover:text-blue-300"
                         >
                           Clear all filters
                         </button>
@@ -450,8 +461,8 @@ export default function MarketScreenerPage() {
             Listing an instrument does not mean that live pricing, trading
             signals or broker execution support is available for it. Market
             data availability is shown separately in the Market Overview.
-            Forex entries represent USD-based exchange references and should
-            not be interpreted as executable broker quotes.
+            Forex entries represent currency reference pairs and should not
+            be interpreted as executable broker quotes.
           </p>
         </section>
 
@@ -459,7 +470,7 @@ export default function MarketScreenerPage() {
           <span>UTIS · Market Screener</span>
           <Link
             href="/markets"
-            className="font-semibold text-emerald-400 hover:text-emerald-300"
+            className="font-semibold text-cyan-300 transition hover:text-blue-300"
           >
             Return to Markets ↑
           </Link>
