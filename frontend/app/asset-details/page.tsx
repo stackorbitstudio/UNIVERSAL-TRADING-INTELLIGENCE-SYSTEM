@@ -57,19 +57,19 @@ const assets: Asset[] = [
     market: "Cryptocurrency",
   },
   {
-    symbol: "USD/EUR",
-    name: "US Dollar / Euro",
+    symbol: "EUR/USD",
+    name: "Euro / US Dollar",
     category: "forex",
-    quote: "EUR",
-    description: "US dollar against the euro reference rate.",
+    quote: "USD",
+    description: "Euro quoted against the US Dollar.",
     market: "Foreign Exchange",
   },
   {
-    symbol: "USD/GBP",
-    name: "US Dollar / British Pound",
+    symbol: "GBP/USD",
+    name: "British Pound / US Dollar",
     category: "forex",
-    quote: "GBP",
-    description: "US dollar against the British pound reference rate.",
+    quote: "USD",
+    description: "British Pound quoted against the US Dollar.",
     market: "Foreign Exchange",
   },
   {
@@ -77,7 +77,7 @@ const assets: Asset[] = [
     name: "US Dollar / Japanese Yen",
     category: "forex",
     quote: "JPY",
-    description: "US dollar against the Japanese yen reference rate.",
+    description: "US Dollar quoted against the Japanese Yen.",
     market: "Foreign Exchange",
   },
   {
@@ -85,15 +85,15 @@ const assets: Asset[] = [
     name: "US Dollar / Swiss Franc",
     category: "forex",
     quote: "CHF",
-    description: "US dollar against the Swiss franc reference rate.",
+    description: "US Dollar quoted against the Swiss Franc.",
     market: "Foreign Exchange",
   },
   {
-    symbol: "USD/AUD",
-    name: "US Dollar / Australian Dollar",
+    symbol: "AUD/USD",
+    name: "Australian Dollar / US Dollar",
     category: "forex",
-    quote: "AUD",
-    description: "US dollar against the Australian dollar reference rate.",
+    quote: "USD",
+    description: "Australian Dollar quoted against the US Dollar.",
     market: "Foreign Exchange",
   },
   {
@@ -101,7 +101,7 @@ const assets: Asset[] = [
     name: "US Dollar / Canadian Dollar",
     category: "forex",
     quote: "CAD",
-    description: "US dollar against the Canadian dollar reference rate.",
+    description: "US Dollar quoted against the Canadian Dollar.",
     market: "Foreign Exchange",
   },
 ];
@@ -153,19 +153,21 @@ export default function AssetDetailsPage() {
   const isCrypto = selectedAsset.category === "crypto";
 
   return (
-    <main className="min-h-screen bg-[#080b14] text-white">
+    <main className="min-h-screen bg-[#050510] text-white">
       <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-8 sm:px-6 lg:px-10 lg:pt-12">
-        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#172033] via-[#111827] to-[#101b1a] p-6 sm:p-9 lg:p-12">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
+        <section className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#151333] via-[#10152d] to-[#090b1c] p-6 sm:p-9 lg:p-12">
+          <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
 
           <div className="relative z-10 max-w-4xl">
-            <span className="inline-flex items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+            <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
               Individual Market Intelligence
             </span>
 
             <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
               Asset
-              <span className="block bg-gradient-to-r from-emerald-300 to-teal-400 bg-clip-text text-transparent">
+              <span className="block bg-gradient-to-r from-violet-300 via-blue-300 to-cyan-300 bg-clip-text text-transparent">
                 Details.
               </span>
             </h1>
@@ -180,14 +182,14 @@ export default function AssetDetailsPage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="/markets"
-                className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-500 to-blue-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-950/30 transition hover:brightness-110"
               >
                 Explore Markets
               </Link>
 
               <Link
                 href="/market-screener"
-                className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+                className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 Open Market Screener
               </Link>
@@ -195,12 +197,12 @@ export default function AssetDetailsPage() {
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-7">
+        <section className="mt-8 rounded-2xl border border-white/10 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-5 sm:p-7">
           <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
               Asset Selection
             </p>
-            <h2 className="mt-2 text-2xl font-bold">
+            <h2 className="mt-2 text-2xl font-bold tracking-tight">
               Choose an Instrument
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">
@@ -221,7 +223,7 @@ export default function AssetDetailsPage() {
                 id="asset-selector"
                 value={selectedSymbol}
                 onChange={(event) => setSelectedSymbol(event.target.value)}
-                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b1b] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400/60"
               >
                 <optgroup label="Cryptocurrency">
                   {assets
@@ -257,7 +259,7 @@ export default function AssetDetailsPage() {
                 id="asset-timeframe"
                 value={timeframe}
                 onChange={(event) => setTimeframe(event.target.value)}
-                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                className="min-h-12 w-full rounded-xl border border-white/10 bg-[#080b1b] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400/60"
               >
                 {timeframes.map((period) => (
                   <option key={period} value={period}>
@@ -270,10 +272,10 @@ export default function AssetDetailsPage() {
         </section>
 
         <section className="mt-8 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-          <div className="rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-[#14251f] to-[#111827] p-6 sm:p-8">
+          <div className="rounded-2xl border border-violet-400/20 bg-gradient-to-br from-[#171637] to-[#11152b] p-6 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
                   Selected Asset
                 </p>
 
@@ -289,8 +291,8 @@ export default function AssetDetailsPage() {
               <span
                 className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider ${
                   isCrypto
-                    ? "bg-emerald-400/10 text-emerald-300"
-                    : "bg-sky-400/10 text-sky-300"
+                    ? "bg-violet-400/10 text-violet-300"
+                    : "bg-cyan-400/10 text-cyan-300"
                 }`}
               >
                 {selectedAsset.market}
@@ -331,7 +333,7 @@ export default function AssetDetailsPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#111827] p-6">
+          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-6">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
               Data Availability
             </p>
@@ -363,10 +365,10 @@ export default function AssetDetailsPage() {
 
         <section className="mt-10">
           <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
               Market Visualization
             </p>
-            <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               Price Chart Workspace
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">
@@ -374,7 +376,7 @@ export default function AssetDetailsPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#111827] p-5 sm:p-8">
+          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-5 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-lg font-bold text-white">
@@ -390,7 +392,7 @@ export default function AssetDetailsPage() {
               </span>
             </div>
 
-            <div className="mt-6 flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#080b14] px-5 text-center">
+            <div className="mt-6 flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#080b1b] px-5 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-2xl text-slate-400">
                 ◫
               </div>
@@ -415,7 +417,7 @@ export default function AssetDetailsPage() {
                   aria-pressed={timeframe === period}
                   className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
                     timeframe === period
-                      ? "bg-emerald-400 text-slate-950"
+                      ? "bg-gradient-to-r from-violet-500 to-blue-500 text-white"
                       : "border border-white/10 bg-white/5 text-slate-400 hover:bg-white/10"
                   }`}
                 >
@@ -428,10 +430,10 @@ export default function AssetDetailsPage() {
 
         <section className="mt-10">
           <div className="mb-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
               Analysis Framework
             </p>
-            <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               Asset Intelligence Modules
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">
@@ -443,7 +445,7 @@ export default function AssetDetailsPage() {
             {analysisModules.map((module) => (
               <article
                 key={module.number}
-                className="rounded-2xl border border-white/10 bg-[#111827] p-6 transition hover:border-emerald-400/20"
+                className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#11152b] to-[#0b0e20] p-6 transition hover:border-cyan-400/20"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs font-bold tracking-[0.2em] text-slate-600">
@@ -500,7 +502,7 @@ export default function AssetDetailsPage() {
 
           <Link
             href="/"
-            className="font-semibold text-emerald-400 transition hover:text-emerald-300"
+            className="font-semibold text-cyan-300 transition hover:text-blue-300"
           >
             Back to Dashboard ↑
           </Link>
