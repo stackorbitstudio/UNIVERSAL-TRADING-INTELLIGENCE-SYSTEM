@@ -140,16 +140,16 @@ function StatusBadge({ status }: { status: StrategyStatus }) {
 
 function StrategyCard({ strategy }: { strategy: Strategy }) {
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111827] transition duration-300 hover:-translate-y-1 hover:border-emerald-400/30 hover:shadow-xl hover:shadow-emerald-950/20">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111827] transition duration-300 hover:-translate-y-1 hover:border-cyan-400/30 hover:shadow-xl hover:shadow-blue-950/20">
       <div className="border-b border-white/[0.06] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-400">
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-400">
             {strategy.category}
           </span>
           <StatusBadge status={strategy.status} />
         </div>
 
-        <h3 className="mt-5 text-xl font-extrabold tracking-tight text-white transition group-hover:text-emerald-300">
+        <h3 className="mt-5 text-xl font-extrabold tracking-tight text-white transition group-hover:text-cyan-300">
           {strategy.name}
         </h3>
 
@@ -169,7 +169,7 @@ function StrategyCard({ strategy }: { strategy: Strategy }) {
           {strategy.timeframes.map((timeframe) => (
             <span
               key={timeframe}
-              className="rounded-lg border border-emerald-400/10 bg-emerald-400/[0.06] px-3 py-1.5 text-xs font-semibold text-emerald-300"
+              className="rounded-lg border border-cyan-400/10 bg-cyan-400/[0.06] px-3 py-1.5 text-xs font-semibold text-cyan-300"
             >
               {timeframe}
             </span>
@@ -215,7 +215,7 @@ function StrategyCard({ strategy }: { strategy: Strategy }) {
         <div className="mt-auto pt-6">
           <Link
             href="/strategy-details"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.07] px-4 py-3 text-xs font-bold text-emerald-300 transition hover:border-emerald-400/50 hover:bg-emerald-400/15"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-400/[0.07] px-4 py-3 text-xs font-bold text-cyan-300 transition hover:border-cyan-400/50 hover:bg-cyan-400/15"
           >
             Explore Strategy Details
             <span aria-hidden="true">→</span>
@@ -300,12 +300,12 @@ export default function StrategyLibrary() {
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#111827] via-[#101827] to-[#0b1420] p-6 sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-emerald-400/[0.07] blur-3xl" />
+      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#151a35] via-[#111827] to-[#0b1420] p-6 sm:p-8 lg:p-10">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-500/[0.10] blur-3xl" />
 
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+            <span className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">
               UTIS Intelligence Engine
             </span>
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
@@ -317,7 +317,7 @@ export default function StrategyLibrary() {
             <div>
               <h1 className="max-w-3xl text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">
                 Strategy
-                <span className="text-emerald-400"> Library</span>
+                <span className="text-cyan-400"> Library</span>
               </h1>
 
               <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
@@ -384,7 +384,7 @@ export default function StrategyLibrary() {
       <div className="mt-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-400">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-400">
               Research Workspace
             </p>
             <h2 className="mt-2 text-2xl font-extrabold text-white">
@@ -397,7 +397,7 @@ export default function StrategyLibrary() {
 
           <p className="text-xs font-semibold text-slate-400">
             Showing{" "}
-            <span className="text-emerald-300">
+            <span className="text-cyan-300">
               {filteredStrategies.length}
             </span>{" "}
             of {STRATEGIES.length} strategies
@@ -419,7 +419,7 @@ export default function StrategyLibrary() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search name, indicator or methodology..."
-                className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-400/50"
+                className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-400/50"
               />
             </div>
 
@@ -434,7 +434,7 @@ export default function StrategyLibrary() {
                 id="strategy-category"
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-slate-200 outline-none focus:border-emerald-400/50"
+                className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-slate-200 outline-none focus:border-cyan-400/50"
               >
                 {CATEGORIES.map((item) => (
                   <option key={item} value={item}>
@@ -455,7 +455,7 @@ export default function StrategyLibrary() {
                 id="strategy-market"
                 value={market}
                 onChange={(event) => setMarket(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-slate-200 outline-none focus:border-emerald-400/50"
+                className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-slate-200 outline-none focus:border-cyan-400/50"
               >
                 {MARKET_OPTIONS.map((item) => (
                   <option key={item} value={item}>
@@ -476,7 +476,7 @@ export default function StrategyLibrary() {
                 id="strategy-status"
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-slate-200 outline-none focus:border-emerald-400/50"
+                className="w-full rounded-xl border border-white/10 bg-[#080b14] px-4 py-3 text-sm text-slate-200 outline-none focus:border-cyan-400/50"
               >
                 {STATUS_OPTIONS.map((item) => (
                   <option key={item} value={item}>
@@ -499,7 +499,7 @@ export default function StrategyLibrary() {
                 id="strategy-sort"
                 value={sortOrder}
                 onChange={(event) => setSortOrder(event.target.value)}
-                className="rounded-lg border border-white/10 bg-[#080b14] px-3 py-2 text-xs text-slate-300 outline-none focus:border-emerald-400/50"
+                className="rounded-lg border border-white/10 bg-[#080b14] px-3 py-2 text-xs text-slate-300 outline-none focus:border-cyan-400/50"
               >
                 <option value="default">Default</option>
                 <option value="alphabetical">Alphabetical</option>
@@ -510,7 +510,7 @@ export default function StrategyLibrary() {
             <button
               type="button"
               onClick={resetFilters}
-              className="rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-slate-400 transition hover:border-emerald-400/30 hover:text-emerald-300"
+              className="rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-slate-400 transition hover:border-cyan-400/30 hover:text-cyan-300"
             >
               Reset Filters
             </button>
@@ -539,7 +539,7 @@ export default function StrategyLibrary() {
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-5 rounded-xl bg-emerald-400 px-5 py-3 text-xs font-bold text-[#080b14] transition hover:bg-emerald-300"
+            className="mt-5 rounded-xl bg-cyan-400 px-5 py-3 text-xs font-bold text-[#080b14] transition hover:bg-cyan-300"
           >
             Clear All Filters
           </button>
@@ -570,13 +570,13 @@ export default function StrategyLibrary() {
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           href="/strategy-details"
-          className="rounded-xl bg-emerald-400 px-5 py-3 text-xs font-bold text-[#080b14] transition hover:bg-emerald-300"
+          className="rounded-xl bg-cyan-400 px-5 py-3 text-xs font-bold text-[#080b14] transition hover:bg-cyan-300"
         >
           Strategy Details →
         </Link>
         <Link
           href="/backtesting"
-          className="rounded-xl border border-white/10 px-5 py-3 text-xs font-semibold text-slate-300 transition hover:border-emerald-400/30 hover:text-emerald-300"
+          className="rounded-xl border border-white/10 px-5 py-3 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-300"
         >
           Open Backtesting Lab
         </Link>
@@ -584,3 +584,5 @@ export default function StrategyLibrary() {
     </section>
   );
 }
+
+     
